@@ -31,6 +31,7 @@ import engine
 import isc
 import performance
 import schools
+import shortcut
 import sources
 import updater
 from store import CATALOGUE, Store
@@ -39,7 +40,7 @@ HERE = Path(__file__).resolve().parent
 MAPS = "https://tiles.openfreemap.org"      # the only other site the screens may talk to
 RESTART = 42            # run.py starts the app again when it exits with this code
 STATUSES = ("considering", "booked", "visited", "applying", "out")
-WEIGHTS = {"progress": 25, "alevel": 15, "gcse": 15, "journey": 15, "fees": 10, "visit": 10, "press": 10}   # private school score
+WEIGHTS = {"progress": 35, "alevel": 20, "gcse": 20, "visit": 25, "press": 10}   # private school score; fees and journeys are shown but never scored
 PRESS = ("Sunday Times Parent Power", "Telegraph", "Good Schools Guide", "Tatler", "Talk Education", "Muddy Stilettos", "Other")
 MAX_BODY = 60_000_000
 METRICS = ("cet1", "leverage", "lcr", "nsfr")
@@ -175,6 +176,7 @@ class App:
             "news": [n for n in self.store.get("news", []) if set(n["banks"]) & used][:8],
             "changes": self.store.get("changes", []), "refresh": self.store.get("refresh"), "progress": self.progress,
             "homes": self.homes(),
+            "windows": sys.platform == "win32",
             "rules": {"limit": engine.FSCS_LIMIT, "thb": engine.THB_LIMIT, "weights": engine.WEIGHTS,
                       "names": engine.METRIC_NAMES, "scales": engine.SCALES, "unrated": engine.UNRATED_POINTS,
                       "ceiling": engine.UNRATED_CEILING, "fscs_points": engine.FSCS_POINTS,
@@ -342,7 +344,7 @@ class App:
     def homes(self):
         return {"places": self.store.items("place"), "shortlist": self.store.items("school"), "travel": self.store.get("travel", {}),
                 "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state"),
-                "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": {**WEIGHTS, **self.settings().get("weights", {})}, "press": PRESS}
+                "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": {k: self.settings().get("weights", {}).get(k, w) for k, w in WEIGHTS.items()}, "weights_start": WEIGHTS, "press": PRESS}
 
     def _pairs(self):
         """Every home and shortlisted school that has no journey time yet."""
@@ -755,6 +757,11 @@ class Handler(BaseHTTPRequestHandler):
                 if changed:  # start listening on the new address
                     threading.Timer(1, app.restart.set).start()
                 return {"ok": True, "restarting": changed}
+            if head == "shortcut":
+                if not self.is_local():
+                    raise Bad("Do this on the computer that runs the app")
+                shortcut.create()
+                return {"ok": True}
             if head == "refresh":
                 app.start_refresh()
                 return {"ok": True}

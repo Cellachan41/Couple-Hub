@@ -295,7 +295,7 @@ function privateFields(s, x = {}) {
     press.some(p => p.url) && h("p", { class: "row small" }, press.filter(p => p.url).map(p => link(p.url, `${p.name}${p.year ? " " + p.year : ""}`)))];
 }
 const between = (v, zero, full) => Math.max(0, Math.min(100, Math.round(100 * (v - zero) / (full - zero))));
-const FACTORS = { progress: "A-level progress", alevel: "A-level grades", gcse: "GCSE grades", journey: "Journey time", fees: "Fees", visit: "Your mark after visiting", press: "Other publications" };
+const FACTORS = { progress: "A-level progress", alevel: "A-level grades", gcse: "GCSE grades", visit: "Your mark after visiting", press: "Other publications" };
 function scoreOf(s, x) {
   const w = S.homes.weights, senior = has(s, "s") || has(s, "x"), parts = [];
   const add = (label, weight, points, why) => { if (weight > 0) parts.push({ label, weight, points, why }); };
@@ -307,13 +307,10 @@ function scoreOf(s, x) {
     }
     add(FACTORS.gcse, w.gcse, g && Math.round(g[1].top), g ? `${g[1].top}% at 9 to 7 in ${g[0]}` : "Not in the ISC file");
   } else add("Leavers' destinations", w.progress + w.alevel + w.gcse, x.leavers != null ? x.leavers * 10 : null, x.leavers != null ? `Your mark: ${x.leavers} out of 10` : "Not marked");
-  const t = home() && S.homes.travel[`${home().postcode}|${s.urn}`], mins = t && [t.transit?.min, t.walk].filter(n => n != null);
-  add(FACTORS.journey, w.journey, mins?.length ? between(Math.min(...mins), 75, 15) : null, mins?.length ? `${Math.min(...mins)} min from ${home().title}` : "No journey time yet");
-  add(FACTORS.fees, w.fees, x.fee ? between(yearly(x), 45000, 15000) : null, x.fee ? `${gbp(yearly(x))} a year` : "Not added");
   add(FACTORS.visit, w.visit, x.visit != null ? x.visit * 10 : null, x.visit != null ? `${x.visit} out of 10` : "Not marked");
   const known = parts.filter(p => p.points != null), have = known.reduce((n, p) => n + p.weight, 0), all = parts.reduce((n, p) => n + p.weight, 0);
   const recent = new Set((x.press || []).filter(p => !p.year || p.year > new Date().getFullYear() - 3).map(p => p.name)).size, bonus = Math.round(w.press * Math.min(recent, 3) / 3);
-  const base = have ? known.reduce((n, p) => n + p.points * p.weight, 0) / have : 0, enough = known.length >= 3 && have >= all / 2;
+  const base = have ? known.reduce((n, p) => n + p.points * p.weight, 0) / have : 0, enough = known.length >= Math.min(2, parts.length) && have >= all / 2;
   return { parts, known: known.length, base: Math.round(base), bonus, recent, score: enough ? Math.min(100, Math.round(base + bonus)) : null };
 }
 const flagged = (s, x) => x.standards === "not" || s.ofsted?.standards === false || s.ofsted?.safe === false || s.ofsted?.concern;
@@ -324,11 +321,11 @@ function scoreCell(s, x) {
 }
 function scoreDialog(s, x) {
   const r = scoreOf(s, x);
-  openDialog(h("div", { class: "stack" }, h("h2", {}, s.name), h("p", {}, r.score != null ? ["Score ", h("b", {}, r.score), ` out of 100, based on ${r.known} of ${r.parts.length} factors.`] : "A score needs at least three factors, covering half of your weights."),
+  openDialog(h("div", { class: "stack" }, h("h2", {}, s.name), h("p", {}, r.score != null ? ["Score ", h("b", {}, r.score), ` out of 100, based on ${r.known} of ${r.parts.length} factors.`] : "There is not enough information for a score yet. It needs at least two factors, covering at least half of your weights."),
     flagged(s, x) && h("p", { class: "note" }, "Its latest inspection found standards that were not met. The score does not take this into account, so read the report first."),
     h("div", { class: "scroll" }, h("table", { class: "small" }, h("thead", {}, h("tr", {}, ["Factor", "What we know", "Weight", "Points"].map((t, i) => h("th", { class: i > 1 ? "right" : null }, t)))), h("tbody", {}, r.parts.map(p => h("tr", {}, h("td", {}, p.label), h("td", { class: p.points == null ? "soft" : null }, p.why), h("td", { class: "num right" }, p.weight), h("td", { class: "num right" }, p.points ?? "–"))),
       h("tr", {}, h("td", {}, FACTORS.press), h("td", {}, r.recent ? `Featured in ${r.recent} in the last three years` : "None added"), h("td", { class: "num right" }, "Up to " + S.homes.weights.press), h("td", { class: "num right" }, "+" + r.bonus))))),
-    h("p", { class: "soft small" }, "Missing factors are left out, never counted as zero. Publications only ever add points. A school with fewer factors known has a less certain score."),
+    h("p", { class: "soft small" }, "Missing factors are left out, never counted as zero. Publications only ever add points. Fees and journey times are not part of the score. A school with fewer factors known has a less certain score."),
     h("div", { class: "row" }, h("button", { class: "btn main", onclick: closeDialog }, "Close"), h("button", { class: "btn", onclick: () => { closeDialog(); schoolDialog(s.urn); } }, "Edit this school"))));
 }
 function weightsPanel() {
@@ -336,8 +333,8 @@ function weightsPanel() {
   return h("details", { open: H.weightsOpen, ontoggle: e => { H.weightsOpen = e.target.open; } }, h("summary", {}, "What matters most to you"), h("div", { class: "stack", style: { "margin-top": "12px" } },
     h("p", { class: "soft small" }, "These weights are shared by both of you and apply to private schools. Set anything to 0 to ignore it."),
     h("div", { class: "weights" }, Object.entries(FACTORS).map(([k, t]) => { const n = h("b", { class: "num" }, w[k]); return h("label", {}, h("span", { class: "row between" }, k === "press" ? t + " (bonus)" : t, n), h("input", { type: "range", min: 0, max: 50, step: 5, value: w[k], oninput: e => { w[k] = +e.target.value; n.textContent = w[k]; }, onchange: save })); })),
-    h("p", { class: "soft small" }, "Full points: progress half a grade above similar students, A levels averaging 55 points, every GCSE at 9 to 7, a journey of 15 minutes or fees of £15,000 a year. No points: half a grade below, 25 points, no GCSEs at 9 to 7, 75 minutes or £45,000. For prep schools, your mark for leavers' destinations takes the place of exam results."),
-    h("div", {}, h("button", { class: "btn plain", onclick: () => act(() => api("POST", "settings", { weights: { progress: 25, alevel: 15, gcse: 15, journey: 15, fees: 10, visit: 10, press: 10 } }), "Weights reset") }, "Reset weights"))));
+    h("p", { class: "soft small" }, "Full points: progress half a grade above similar students, A levels averaging 55 points, or every GCSE at 9 to 7. No points: half a grade below, 25 points, or no GCSEs at 9 to 7. Fees and journey times are shown in the comparison but never affect the score. For prep schools, your mark for leavers' destinations takes the place of exam results."),
+    h("div", {}, h("button", { class: "btn plain", onclick: () => act(() => api("POST", "settings", { weights: S.homes.weights_start }), "Weights reset") }, "Reset weights"))));
 }
 
 // ---- side by side

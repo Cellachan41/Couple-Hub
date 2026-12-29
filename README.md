@@ -4,7 +4,7 @@ Keeps track of where a couple's house deposit is held, how strong each bank is, 
 
 ## Start
 
-Double-click `start.bat` (Windows) or run `./start.sh` (Mac, Linux). It needs Python 3.10 or newer. The first start takes a minute to set up, then the app opens at http://localhost:8480. Keep its window open while you use it. If another program already uses that address, the app picks the next free one and shows it in its window.
+Double-click `start.bat` (Windows) or run `./start.sh` (Mac, Linux). It needs Python 3.10 or newer. The first start takes a minute to set up, then the app opens at http://localhost:8480. Keep its window open while you use it. On Windows, Settings can add a desktop shortcut. If another program already uses that address, the app picks the next free one and shows it in its window.
 
 ## Other devices
 
@@ -54,6 +54,7 @@ The 1 to 10 ratings are this app's own arithmetic, explained on the Banks page. 
 | `banks.json` | Bank list, shared licences, mergers, report locations |
 | `sources.py`, `pillar3.py` | Fetching data and reading reports |
 | `app.py`, `store.py` | Web server and storage |
+| `shortcut.py` | Desktop shortcut |
 | `updater.py`, `run.py` | Updates and restarts |
 | `static/` | The screens. Themes and fonts are at the top of `style.css` |
 

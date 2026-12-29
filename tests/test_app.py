@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app as web  # noqa: E402
 import engine  # noqa: E402
 import isc  # noqa: E402
+import shortcut  # noqa: E402
 import performance  # noqa: E402
 import pillar3  # noqa: E402
 import schools  # noqa: E402
@@ -221,6 +222,18 @@ def workbook(rows):
     return out.getvalue()
 
 
+@unittest.skipUnless(sys.platform == "win32", "Windows only")
+class Shortcut(unittest.TestCase):
+    def test_awkward_folder_names(self):
+        with tempfile.TemporaryDirectory() as d:
+            home, desk = Path(d) / "It's $(a) & b", Path(d) / "désk top"
+            home.mkdir(), desk.mkdir()
+            shortcut.create(desk, home)
+            raw = (desk / "Couple Hub.lnk").read_bytes()
+            self.assertIn("It's $(a) & b\\start.bat".encode("utf-16-le"), raw)
+            self.assertIn("icon.ico".encode("utf-16-le"), raw)
+
+
 class PrivateResults(unittest.TestCase):
     schools = [{"urn": 1, "name": "King's College School", "private": True, "borough": "Merton"}, {"urn": 2, "name": "City of London School", "private": True, "borough": "City of London"},
                {"urn": 3, "name": "City of London School for Girls", "private": True, "borough": "City of London"}, {"urn": 4, "name": "St Mary's School", "private": True, "borough": "Camden", "address": "Fitzjohns Avenue, London"},
@@ -398,10 +411,10 @@ class Server(unittest.TestCase):
             self.assertEqual(self.call("POST", f"/api/school/{mine}", more)[0], 200)
             for bad in ({"fee_url": "javascript:alert(1)"}, {"visit": 11}, {"press": [{"name": "Tatler", "url": "nope"}]}):
                 self.assertEqual(self.call("POST", f"/api/school/{mine}", {**more, **bad})[0], 400, bad)
-        self.assertEqual(self.call("POST", "/api/settings", {"weights": {"fees": 40, "junk": 9}})[0], 200)
+        self.assertEqual(self.call("POST", "/api/settings", {"weights": {"visit": 40, "fees": 9, "journey": 9}})[0], 200)
         got = json.loads(self.call("GET", "/api/state")[1])["homes"]
         self.assertEqual((got["shortlist"][0]["fee"], got["shortlist"][0]["press"]), (8000, [{"name": "Tatler", "year": 2026, "url": ""}]))
-        self.assertEqual((got["weights"]["fees"], got["weights"]["gcse"], "junk" in got["weights"]), (40, 15, False))
+        self.assertEqual((got["weights"]["visit"], got["weights"]["gcse"], bool({"fees", "journey"} & set(got["weights"]))), (40, 20, False))
         self.assertEqual(got["travel"][f"N1 9GU|{urn}"]["transit"]["min"], 20)
         self.assertEqual(got["shortlist"][0]["status"], "considering")
         self.assertEqual(self.call("POST", f"/api/place/{place}", {"postcode": "n19gu", "title": "Renamed"})[0], 200)   # no lookup needed
