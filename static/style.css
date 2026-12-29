@@ -287,3 +287,13 @@ dialog:has(.wide) { width: min(1040px, calc(100vw - 24px)); }
   dialog:has(.printable) { position: static; width: auto; max-width: none; max-height: none; overflow: visible; border: 0; padding: 0; margin: 0; color: #000; background: #fff; }
   dialog:has(.printable) .soft { color: #444; } .noprint { display: none !important; } .printable .scroll { overflow: visible; } .report tr { break-inside: avoid; } .report.wide td, .report.wide th { min-width: 0; }
 }
+
+/* ---- Korean: keep words whole, and translate the labels that phones add to each account */
+nav .langs { margin-bottom: 10px; } .langs button { white-space: nowrap; }
+[lang=ko] body { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  [lang=ko] .holdings td:nth-child(2)::before { content: "명의"; } [lang=ko] .holdings td:nth-child(3)::before { content: "금리와 출금"; }
+  [lang=ko] .holdings td:nth-child(4)::before { content: "금액"; } [lang=ko] .holdings td:nth-child(5)::before { content: "보호됨"; }
+  [lang=ko] .holdings td:nth-child(6)::before { content: "보호되지 않음"; } [lang=ko] .holdings td:nth-child(7)::before { content: "은행"; }
+  [lang=ko] .holdings td:nth-child(8)::before { content: "내 돈"; }
+}

@@ -64,7 +64,7 @@ function homes() {
 function placesCard() {
   return h("section", { class: "card stack" }, h("h2", {}, "Places you might live"),
     S.homes.places.length > 0 && h("div", { class: "row" }, S.homes.places.map(p => h("button", { class: "place", "aria-pressed": String(p === home()), onclick: () => { H.filters.home = String(p.id); keepFilters(); render(); H.map?.flyTo({ center: [p.lon, p.lat], zoom: 13 }); } },
-      h("b", {}, p.title), h("span", { class: "soft small" }, [p.codes ? p.codes.filter(c => c !== p.title).join(", ") : p.title !== p.postcode && p.postcode, p.area].filter(Boolean).join(", "))))),
+      h("b", {}, raw(p.title)), h("span", { class: "soft small" }, [p.codes ? p.codes.filter(c => c !== p.title).join(", ") : p.title !== p.postcode && p.postcode, p.area].filter(Boolean).join(", "))))),
     h("form", { class: "row", onsubmit: async e => { e.preventDefault(); const f = e.target, r = await act(() => api("POST", "places", { places: f.places.value })); if (r?.missed?.length) toast(r.missed.join(" ")); if (r?.ids) { H.filters.home = String(r.ids[0]); keepFilters(); render(); const p = home(); if (p) H.map?.flyTo({ center: [p.lon, p.lat], zoom: 13 }); } } },
       h("input", { name: "places", "aria-label": "Areas or postcodes", placeholder: "Area or postcode, e.g. Chiswick, Richmond", required: true, maxlength: 200, autocomplete: "off", style: { width: "330px", "max-width": "100%" } }), h("button", { class: "btn main" }, "Add"),
       home() && h("button", { type: "button", class: "btn", onclick: () => placeDialog(home()) }, `Edit ${home().title}`)),
@@ -73,7 +73,7 @@ function placesCard() {
 function placeDialog(p) {
   formDialog("Edit place", [h("div", { class: "grid2" }, field("Name", h("input", { name: "title", maxlength: 60, value: p.title })), field("Area or postcode", h("input", { name: "postcode", required: true, maxlength: 60, value: p.postcode }), p.codes && `Centre of ${p.codes.join(", ")}`)),
     field("Notes", h("textarea", { name: "notes", rows: 3, value: p.notes || "" }))], d => api("POST", "place/" + p.id, d),
-    { remove: async () => { if (confirm(`Remove ${p.title}?`)) { closeDialog(); await act(() => api("DELETE", "place/" + p.id), "Place removed"); } } });
+    { remove: async () => { if (ask(`Remove ${p.title}?`)) { closeDialog(); await act(() => api("DELETE", "place/" + p.id), "Place removed"); } } });
 }
 
 // ---- filters
@@ -110,7 +110,7 @@ function drawResults() {
 function star(s) {
   const mine = listed(s.urn);
   return h("button", { class: "star", "aria-pressed": String(!!mine), "aria-label": `${mine ? "Remove from" : "Add to"} shortlist: ${s.name}`, "data-tip": mine ? "On your shortlist" : "Add to shortlist",
-    onclick: async e => { e.currentTarget.disabled = true; if (mine && (mine.notes || mine.status !== "considering" || mine.fee || mine.visit != null || mine.leavers != null || mine.standards || mine.press?.length) && !confirm(`Remove ${s.name} and its notes from your shortlist?`)) { e.target.disabled = false; return; } await act(() => mine ? api("DELETE", "school/" + mine.id) : api("POST", "school", { urn: s.urn })); } }, mine ? "★" : "☆");
+    onclick: async e => { e.currentTarget.disabled = true; if (mine && (mine.notes || mine.status !== "considering" || mine.fee || mine.visit != null || mine.leavers != null || mine.standards || mine.press?.length) && !ask(`Remove ${s.name} and its notes from your shortlist?`)) { e.target.disabled = false; return; } await act(() => mine ? api("DELETE", "school/" + mine.id) : api("POST", "school", { urn: s.urn })); } }, mine ? "★" : "☆");
 }
 
 // ---- the map
@@ -157,8 +157,8 @@ async function startMap() {
       map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; label.remove(); });
     }
     map.on("moveend", () => { if (!home()) drawResults(); });
-    map.on("error", e => { if (!H.ready) { const n = H.box.querySelector(".mapnote"); if (n) n.textContent = "The map could not load. Check the internet connection. The list still works."; } console.warn("Map:", e.error?.message); });
-  } catch (e) { console.warn(e); const n = H.box.querySelector(".mapnote"); if (n) n.textContent = "This browser could not show the map. The list still works."; }
+    map.on("error", e => { if (!H.ready) { const n = H.box.querySelector(".mapnote"); if (n) n.textContent = tr("The map could not load. Check the internet connection. The list still works."); } console.warn("Map:", e.error?.message); });
+  } catch (e) { console.warn(e); const n = H.box.querySelector(".mapnote"); if (n) n.textContent = tr("This browser could not show the map. The list still works."); }
 }
 function drawDots() {
   const mine = new Set(S.homes.shortlist.filter(x => x.status !== "out").map(x => x.urn));
@@ -170,7 +170,7 @@ function drawDots() {
 function drawHomes() {
   if (!H.map) return;
   (H.pins || []).forEach(p => p.remove());
-  H.pins = S.homes.places.map(p => new H.lib.Marker({ element: h("div", { class: "pin" + (p === home() ? " on" : "") }, h("span", {}, p.title)), anchor: "bottom" }).setLngLat([p.lon, p.lat]).addTo(H.map));
+  H.pins = S.homes.places.map(p => new H.lib.Marker({ element: h("div", { class: "pin" + (p === home() ? " on" : "") }, h("span", {}, raw(p.title))), anchor: "bottom" }).setLngLat([p.lon, p.lat]).addTo(H.map));
 }
 
 // ---- one school
@@ -197,17 +197,17 @@ function schoolDialog(urn) {
       row("Results", stagesOf(s).map(k => h("div", {}, h("span", { class: "soft" }, { k2: "Age 11: ", k4: "GCSE: ", k5: "A level: " }[k]), cell(s, k, true)))),
       row("Inspection", [ofstedShort(s) || (s.inspector === "ISI" ? "By the Independent Schools Inspectorate" : "No grades on record"), " · ", reportLink(s)]),
       s.private && row("Fees", feeCell),
-      S.homes.places.length > 0 && row("Journey", S.homes.places.map(p => h("div", {}, h("span", { class: "soft" }, p.title + ": "), mine ? trip(p, urn, true) : miles(p, s).toFixed(1) + " miles"))),
+      S.homes.places.length > 0 && row("Journey", S.homes.places.map(p => h("div", {}, h("span", { class: "soft" }, raw(p.title + ": ")), mine ? trip(p, urn, true) : miles(p, s).toFixed(1) + " miles"))),
       row("Where", [[s.address, s.postcode].filter(Boolean).join(", "), s.web && h("div", {}, link(s.web, "School website"))]))),
     more("Why this rating", ratingTable(s, mine)),
     stagesOf(s).length > 0 && more("Results by year", resultsBlock(s)),
     (s.ofsted || s.pupils) && more("Inspection and school details", ofstedBlock(s), h("table", { class: "small" }, h("tbody", {}, row("Kind", s.kind), row("Borough", s.borough), row("Pupils", s.pupils && s.pupils.toLocaleString("en-GB") + (s.places ? ` (room for ${s.places.toLocaleString("en-GB")})` : "")), row("Free school meals", s.fsm != null && s.fsm + "%"), row("Official record", link("https://get-information-schools.service.gov.uk/Establishments/Establishment/Details/" + urn, "Open"))))),
     mine && [h("div", { class: "grid2" }, field("Status", select(STATUS, mine.status, { name: "status" })), markBox("visit", mine, "Your mark after visiting")),
       field("Your notes", h("textarea", { name: "notes", rows: 2, value: mine.notes || "" })), s.private && more("Correct the fees, or add what the app can't look up", privateFields(s, mine))],
-    h("div", { class: "row" }, h("button", { type: "button", class: "btn", onclick: () => { shut(); eventDialog({ title: "Visit " + s.name, notes: [s.address, s.postcode].filter(Boolean).join(", ") }); } }, "Add a visit"),
-      h("button", { type: "button", class: "btn", onclick: () => { shut(); act(() => api("POST", "report", schoolReport(s)), "Report saved under your shortlist"); } }, "Save a report"))],
+    h("div", { class: "row" }, h("button", { type: "button", class: "btn", onclick: () => { shut(); eventDialog({ title: tr("Visit " + s.name), notes: [s.address, s.postcode].filter(Boolean).join(", ") }); } }, "Add a visit"),
+      h("button", { type: "button", class: "btn", onclick: () => { shut(); act(() => api("POST", "report", inEnglish(() => schoolReport(s))), "Report saved under your shortlist"); } }, "Save a report"))],
     d => api("POST", mine ? "school/" + mine.id : "school", { ...mine, ...d, ...(mine && s.private ? { press: [0, 1, 2].map(i => ({ name: d["press" + i], year: d["year" + i], url: d["url" + i] })) } : {}), urn }), { button: mine ? "Save" : "Add to shortlist",
-      remove: mine && (async () => { if (confirm(`Remove ${s.name} and its notes from your shortlist?`)) { closeDialog(); await act(() => api("DELETE", "school/" + mine.id), "Removed from your shortlist"); } }) });
+      remove: mine && (async () => { if (ask(`Remove ${s.name} and its notes from your shortlist?`)) { closeDialog(); await act(() => api("DELETE", "school/" + mine.id), "Removed from your shortlist"); } }) });
 }
 const stagesOf = s => [s.k2 && "k2", (s.k4 || iscLatest(s, "gcse")) && "k4", (s.k5 || iscLatest(s, "alevel") || iscLatest(s, "ib")) && "k5"].filter(Boolean);
 
@@ -234,9 +234,9 @@ async function fillFees() {      // look up fees for shortlisted private schools
   if (ui.page === "homes") { if (!$("#dialog").open && !document.activeElement?.matches("input, textarea, select")) render(); else fillFees(); }
 }
 async function lookUpFees(s, box, mine) {
-  box.textContent = "Looking on the school's website…";
-  try { const r = await api("POST", "fees", { urn: s.urn }); S.homes.fees[s.urn] = r.fees; box.replaceChildren(...[feeText(s, mine)].flat(9).map(x => x.nodeType ? x : String(x || ""))); }
-  catch { box.textContent = "Could not look up the fees"; }
+  box.textContent = tr("Looking on the school's website…");
+  try { const r = await api("POST", "fees", { urn: s.urn }); S.homes.fees[s.urn] = r.fees; box.replaceChildren(...[feeText(s, mine)].flat(9).map(x => x.nodeType ? x : tr(String(x || "")))); }
+  catch { box.textContent = tr("Could not look up the fees"); }
 }
 
 // ---- results and inspections
@@ -322,7 +322,7 @@ function iscCard() {
   const send = async files => {
     const lines = []; out.hidden = false;
     for (const f of files) {
-      out.textContent = `Reading ${lines.length + 1} of ${files.length}…`;
+      out.textContent = tr(`Reading ${lines.length + 1} of ${files.length}…`);
       try {
         const r = await fetch("/api/private-results", { method: "POST", headers: { "X-File-Name": f.name.replace(/[^\w.-]/g, "_") }, body: f }), d = await r.json();
         lines.push(r.ok ? null : `${f.name}: ${d.error}`);
@@ -331,7 +331,7 @@ function iscCard() {
     const bad = lines.filter(Boolean);
     await load(); toast(bad.length ? bad.join(" ") : `${files.length} file${files.length === 1 ? "" : "s"} loaded and used in the ratings`);
   };
-  const say = words => { H.iscSays = words; const p = $("#isc-says"); if (p) { p.textContent = words; p.hidden = !words; } };
+  const say = words => { H.iscSays = words; const p = $("#isc-says"); if (p) { p.textContent = tr(words); p.hidden = !words; } };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const getAll = async () => {      // load what is already in Downloads, have the browser fetch the rest, then load those as they arrive
     if (H.iscBusy) return;
@@ -415,7 +415,7 @@ function topCard() {
 function shortlistCard() {
   const all = S.homes.shortlist.filter(x => school(x.urn)), list = all.filter(x => x.status !== "out"), out = all.filter(x => x.status === "out"), gone = S.homes.shortlist.filter(x => !school(x.urn));
   const row = (k, fn, tip) => h("tr", {}, h("th", { scope: "row", "data-tip": tip }, k), list.map(x => h("td", {}, fn(school(x.urn), x))));
-  return h("section", { class: "card stack" }, h("div", { class: "row between" }, h("h2", {}, "Your shortlist"), list.length > 1 && h("button", { class: "btn", onclick: () => act(() => api("POST", "report", shortlistReport(list)), "Report saved below") }, "Save a report")),
+  return h("section", { class: "card stack" }, h("div", { class: "row between" }, h("h2", {}, "Your shortlist"), list.length > 1 && h("button", { class: "btn", onclick: () => act(() => api("POST", "report", inEnglish(() => shortlistReport(list))), "Report saved below") }, "Save a report")),
     !list.length ? h("p", { class: "soft" }, "Press the star beside a school to compare it here, with journey times from each place.")
       : h("div", { class: "scroll" }, h("table", { class: "compare" }, h("thead", {}, h("tr", {}, h("td", {}), list.map(x => h("th", { scope: "col" }, h("button", { class: "linkish key", style: { "--k": `var(--${kindOf(school(x.urn))})` }, onclick: () => schoolDialog(x.urn) }, x.title))))),
         h("tbody", {}, row("Status", (s, x) => select(STATUS, x.status, { "aria-label": "Status of " + s.name, onchange: e => act(() => api("POST", "school/" + x.id, { ...x, status: e.target.value })) })),
@@ -429,10 +429,10 @@ function shortlistCard() {
           list.some(x => school(x.urn).k5) && row("A level", s => cell(s, "k5"), "Average grade for each A level taken"),
           row("Free school meals", s => s.fsm != null ? s.fsm + "%" : "–", "Share of pupils who qualify, from the official register. State schools only"),
           S.homes.places.map(p => row(`From ${p.title}`, s => [trip(p, s.urn), h("div", { class: "soft small" }, miles(p, s).toFixed(1) + " miles in a straight line")], "Public transport on a school-day Tuesday, arriving by 8:30am")),
-          row("Reports", s => h("div", { class: "stack", style: { gap: "2px" } }, h("span", {}, reportLink(s)), s.web && h("span", {}, link(s.web, "Website")))), list.some(x => x.notes) && row("Your notes", (s, x) => x.notes || "")))),
+          row("Reports", s => h("div", { class: "stack", style: { gap: "2px" } }, h("span", {}, reportLink(s)), s.web && h("span", {}, link(s.web, "Website")))), list.some(x => x.notes) && row("Your notes", (s, x) => raw(x.notes))))),
     list.length > 0 && S.homes.places.length > 0 && h("p", { class: "soft small" }, "Journey times are Transport for London's quickest public transport route on a Tuesday, arriving by 8:30am. Distances are straight lines, not a guarantee of a place."),
     list.length > 0 && !S.homes.places.length && h("p", { class: "soft small" }, "Add a place above to see journey times."),
-    out.length > 0 && h("details", {}, h("summary", {}, `Ruled out (${out.length})`), h("ul", { class: "list" }, out.map(x => h("li", {}, h("button", { class: "linkish grow", onclick: () => schoolDialog(x.urn) }, x.title), x.notes && h("span", { class: "soft small" }, x.notes))))),
+    out.length > 0 && h("details", {}, h("summary", {}, `Ruled out (${out.length})`), h("ul", { class: "list" }, out.map(x => h("li", {}, h("button", { class: "linkish grow", onclick: () => schoolDialog(x.urn) }, x.title), x.notes && h("span", { class: "soft small" }, raw(x.notes)))))),
     gone.length > 0 && h("div", {}, h("p", { class: "soft" }, "No longer in the official list, so they may have closed or changed:"), h("ul", { class: "list" }, gone.map(x => h("li", {}, h("span", { class: "grow" }, x.title), h("button", { class: "btn plain danger slim", onclick: () => act(() => api("DELETE", "school/" + x.id), "Removed") }, "Remove"))))));
 }
 
@@ -467,23 +467,24 @@ function nowReport(r) {      // the same report made from today's information
   const s = school(r.urns[0]); return s ? schoolReport(s) : null;
 }
 function savedReport(r, compare) {
-  const now = compare && nowReport(r), find = {};
+  const now = compare && inEnglish(() => nowReport(r)), find = {};
   for (const s of now?.sections || []) for (const row of s.rows) row.slice(1).forEach((v, i) => { if (s.head || i === 0) find[[s.title, row[0], s.head?.[i + 1] ?? ""].join("|")] = v; });
   let changes = 0;
   const added = s => { const was = new Set(s.rows.map(row => row[0])); return ((now?.sections || []).find(n => n.title === s.title)?.rows || []).filter(row => !was.has(row[0])); };
   const fresh = (now?.sections || []).filter(n => !r.sections.some(s => s.title === n.title));
+  const typed = (row, i) => row[0] === "Your notes" || i === 0 && ["Notes", "Address", "Website"].includes(row[0]);      // your words and addresses are not translated
   const value = (s, row, v, i) => {
-    if (!now || !(s.head.length || i === 0)) return v;
+    if (!now || !(s.head.length || i === 0)) return typed(row, i) ? raw(v) : v;
     const fresh = find[[s.title, row[0], s.head[i + 1] ?? ""].join("|")];
-    if ((fresh ?? "") === v) return v;
-    changes++; return [v, h("div", {}, h("span", { class: "tag warn wrap" }, fresh ? "Now: " + fresh : "No longer shown"))];
+    if ((fresh ?? "") === v) return typed(row, i) ? raw(v) : v;
+    changes++; return [typed(row, i) ? raw(v) : v, h("div", {}, h("span", { class: "tag warn wrap" }, fresh ? typed(row, i) ? ["Now: ", raw(fresh)] : "Now: " + fresh : "No longer shown"))];
   };
   const body = r.sections.map(s => h("section", { class: "stack tight" }, h("h3", {}, s.title), h("div", { class: "scroll" }, h("table", { class: "small report" + (s.head.length ? " wide" : "") }, s.head.length > 0 && h("thead", {}, h("tr", {}, s.head.map(x => h("th", {}, x)))),
     h("tbody", {}, s.rows.map(row => h("tr", {}, h("td", { class: "soft" }, row[0]), row.slice(1).map((v, i) => h("td", { class: !s.head.length && i ? "soft small" : null }, value(s, row, v, i))))), added(s).map(row => { changes++; return h("tr", {}, h("td", { class: "soft" }, row[0]), h("td", { colspan: s.head.length ? s.head.length - 1 : 2 }, h("span", { class: "tag warn wrap" }, "New: " + (s.head.length ? row.slice(1).map((v, i) => `${now.sections[0].head[i + 1]} ${v}`).join("; ") : row[1])))); }))))));
   fresh.forEach(n => { changes++; body.push(h("section", { class: "stack tight" }, h("h3", {}, n.title), h("p", {}, h("span", { class: "tag warn wrap" }, "New: " + n.rows.map(row => `${row[0]}: ${row[1]}`).join("; "))))); });
   openDialog(h("div", { class: "stack printable" }, h("div", {}, h("h2", {}, r.title), h("p", { class: "soft small" }, `Saved ${nice(r.at.slice(0, 10))} at ${r.at.slice(11)}`)),
     compare && h("p", { class: "note", role: "status" }, !now ? "This school is no longer in the list, so there is nothing to compare." : changes ? `${changes} thing${changes === 1 ? " has" : "s have"} changed since this was saved.` : "Nothing has changed since this was saved."), body,
-    h("div", { class: "row between noprint" }, h("button", { class: "btn plain danger", onclick: async () => { if (confirm("Delete this saved report?")) { closeDialog(); await act(() => api("DELETE", "report/" + r.id), "Report deleted"); } } }, "Delete"),
+    h("div", { class: "row between noprint" }, h("button", { class: "btn plain danger", onclick: async () => { if (ask("Delete this saved report?")) { closeDialog(); await act(() => api("DELETE", "report/" + r.id), "Report deleted"); } } }, "Delete"),
       h("div", { class: "row" }, h("button", { class: "btn", onclick: () => savedReport(r, !compare) }, compare ? "Hide changes" : "See what's changed"), h("button", { class: "btn", onclick: () => print() }, "Print or save as PDF"), h("button", { class: "btn main", onclick: closeDialog }, "Close")))));
 }
 function reportsCard() {

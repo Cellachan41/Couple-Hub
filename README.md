@@ -12,6 +12,10 @@ Settings > Use on your other devices: set a PIN and turn on sharing. Then open t
 
 If the address does not load, your home network is probably marked as Public in Windows. Open Windows Settings > Network & internet, choose your home network and set it to Private. Only share on a network you trust: the connection is not encrypted.
 
+## Language
+
+Switch between English and Korean (한국어) at the bottom of the left-hand menu, or in Settings on a phone. Each device keeps its own choice. The Korean text is in `static/ko.js`.
+
 ## Appearance
 
 The Appearance tab has the themes and fonts. The choice is kept on each device, so you can each have your own.

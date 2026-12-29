@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -11,6 +12,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from datetime import date
+from collections import Counter
 from pathlib import Path
 from unittest import mock
 
@@ -303,6 +305,16 @@ class Areas(unittest.TestCase):
             self.assertEqual((got["name"], got["postcode"], got["codes"], got["lat"]), ("Richmond upon Thames", "TW9 1RJ", ["TW9"], 51.46))
         with mock.patch("sources.fetch", return_value='{"result": []}'):
             self.assertRaisesRegex(ValueError, "No area called Narnia", schools.find_place, "Narnia")
+
+
+class Korean(unittest.TestCase):
+    def test_list_is_sound(self):
+        rows = [x.split(" => ") for x in (Path(web.HERE) / "static" / "ko.js").read_text(encoding="utf-8").split("String.raw`")[1].split("`")[0].split("\n") if x]
+        self.assertGreater(len(rows), 700)
+        self.assertEqual([r for r in rows if len(r) != 2 or not all(r) or r[0] != r[0].strip()], [])
+        self.assertEqual([k for k, n in Counter(r[0] for r in rows).items() if n > 1], [])                  # nothing listed twice
+        for en, ko in rows:                                                                                  # every gap that is used exists
+            self.assertLessEqual({int(n) for n in re.findall(r"\{(\d)\}", ko)}, set(range(1, len(re.findall(r"\{n?\}", en)) + 1)), en)
 
 
 class Transfer(unittest.TestCase):

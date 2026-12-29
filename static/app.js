@@ -15,9 +15,9 @@ function h(tag, attrs, ...kids) {
     if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) el.style.setProperty(p, x);
     else if (["value", "checked", "disabled", "selected"].includes(k)) el[k] = v;
-    else el.setAttribute(k, v === true ? "" : v);
+    else el.setAttribute(k, v === true ? "" : ["placeholder", "aria-label", "data-tip", "label", "title"].includes(k) ? tr(v) : v);
   }
-  for (const kid of kids.flat(9)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+  for (const kid of kids.flat(9)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : tr(String(kid)));
   return el;
 }
 const gbp = (n, dp = 0) => (n < 0 ? "−£" : "£") + Math.abs(n || 0).toLocaleString("en-GB", { maximumFractionDigits: dp, minimumFractionDigits: dp });
@@ -41,7 +41,7 @@ const chip = (s, tip) => h("span", { class: "score" + (s == null ? " none" : "")
   s == null ? "No score" : s.toFixed(1));
 
 let toastTimer;
-function toast(msg) { $("#toast").textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("#toast").textContent = "", 5000); }
+function toast(msg) { $("#toast").textContent = tr(msg); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("#toast").textContent = "", 5000); }
 
 async function api(method, path, body) {
   const res = await fetch("/api/" + path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -69,7 +69,7 @@ function dateBox({ name, value = "", label, past = false, blank = true }) {
   const pop = h("div", { class: "datepop", popover: "auto", role: "dialog", "aria-label": label });
   const button = h("button", { type: "button", class: "datebtn", "aria-haspopup": "dialog", onclick: () => pop.showPopover() }, text);
   let shown;
-  const say = () => { const v = input.value; text.textContent = v ? parse(v).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Choose a date"; button.classList.toggle("empty", !v); button.setAttribute("aria-label", `${label}: ${text.textContent}`); };
+  const say = () => { const v = input.value; text.textContent = tr(v ? parse(v).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Choose a date"); button.classList.toggle("empty", !v); button.setAttribute("aria-label", `${label}: ${text.textContent}`); };
   const set = v => { input.value = v; say(); pop.hidePopover(); button.focus(); };
   const from = (n, unit) => { const d = parse(S.today); if (unit === "month") { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); } else d.setDate(d.getDate() + n); return iso(d); };
   function draw(focus) {
@@ -125,7 +125,7 @@ function formDialog(title, fields, save, { remove, wide, button = "Save" } = {})
       e.preventDefault();
       const b = form.querySelector("button.main"); b.disabled = true; err.hidden = true;
       try { await save(Object.fromEntries(new FormData(form)), form); closeDialog(); await load(); }
-      catch (x) { err.textContent = x.message; err.hidden = false; }
+      catch (x) { err.textContent = tr(x.message); err.hidden = false; }
       b.disabled = false;
     }
   }, h("h2", {}, title), fields, err, h("div", { class: "row between" },
@@ -142,12 +142,12 @@ function render() {
   if (!PAGES.some(p => p[0] === ui.page)) ui.page = "overview";
   const open = S.todos.filter(t => !t.done).length;
   const page = { overview, accounts, banks, homes, calendar, todo, appearance, settings }[ui.page]();
-  document.title = PAGES.find(p => p[0] === ui.page)[1] + " · Couple Hub";
+  document.title = tr(PAGES.find(p => p[0] === ui.page)[1]) + " · Couple Hub";
   $("#app").replaceChildren(h("div", { class: "shell" },
     h("nav", { "aria-label": "Main" }, h("div", { class: "logo" }, h("img", { src: "icon.svg", alt: "" }), "Couple Hub"),
       PAGES.map(([id, t]) => h("button", { type: "button", class: "to-" + id, "aria-current": ui.page === id ? "page" : null, onclick: () => go(id) }, id === "homes" ? h("span", {}, "Homes", h("span", { class: "not-phone" }, " & schools")) : t,
         id === "todo" && open ? h("span", { class: "count" }, open) : null)),
-      h("div", { class: "foot small soft" }, S.progress ? `Refreshing: ${S.progress.step} ${S.progress.done}/${S.progress.total}`
+      h("div", { class: "foot small soft" }, langPicker(), S.progress ? `Refreshing: ${S.progress.step} ${S.progress.done}/${S.progress.total}`
         : S.refresh ? "Bank data checked " + nice(S.refresh.at.slice(0, 10), false) : "Bank data not checked yet")),
     h("main", {}, page)));
 }
@@ -298,7 +298,7 @@ function accounts() {
     S.holdings.length > 0 && h("button", { class: "btn", onclick: spreadDialog }, "Spread within FSCS limits"), h("button", { class: "btn main", onclick: () => holdingDialog() }, "Add account"))),
   h("div", { class: "stack" },
     h("section", { class: "card facts", style: { "align-items": "end" } },
-      h("div", { style: { width: "190px" } }, field("Total to allocate", potBox), pot > 0 && h("button", { class: "btn plain slim", onclick: () => act(() => api("POST", "settings", { pot: 0 }), "Total cleared") }, "Clear")), fact("Allocated", gbp(a.total)),
+      h("div", { style: { width: "190px" } }, field("Total to allocate", potBox), pot > 0 && h("button", { class: "btn plain slim", onclick: () => act(() => api("POST", "settings", { pot: 0 }), "Total cleared") }, "Clear total")), fact("Allocated", gbp(a.total)),
       pot > 0 && fact(left < 0 ? "Over by" : "Left to allocate", gbp(Math.abs(left))), a.total > 0 && fact("Not protected", gbp(a.cover.exposed)),
       a.total > 0 && h("div", {}, h("span", { class: "soft small" }, "Overall safety"), h("div", {}, chip(a.score, a.band)))),
     h("section", { class: "card" }, S.holdings.length ? h("div", { class: "scroll" }, h("table", { class: "holdings" },
@@ -314,15 +314,15 @@ function holdingRow(x) {
   const save = d => act(() => api("POST", "holding/" + x.id, { ...x, ...d }));
   const input = (value, more) => h("input", { value: value ?? "", ...more });
   return h("tr", {}, h("td", {}, inline("Bank", h("b", {}, b.name), () => bankOptions(x.bank_id), v => v && save({ bank_id: v })), h("div", { class: "soft small" },
-    inline("Label", x.label, () => input(x.label, { maxlength: 80, placeholder: "e.g. Easy access saver" }), v => save({ label: v }), () => save({ label: "" })),
-    x.thb && [" ", h("button", { class: "tag inline", onclick: () => holdingDialog(x) }, "Temporary high balance"), h("button", { class: "cross", "aria-label": "Remove temporary high balance", onclick: () => confirm("Stop counting temporary high balance cover for this account?") && save({ thb: false }) }, "×")], near && [" ", h("span", { class: "tag warn", "data-tip": "A year's interest would take this over the FSCS limit" }, "Close to limit")])),
+    inline("Label", x.label && raw(x.label), () => input(x.label, { maxlength: 80, placeholder: "e.g. Easy access saver" }), v => save({ label: v }), () => save({ label: "" })),
+    x.thb && [" ", h("button", { class: "tag inline", onclick: () => holdingDialog(x) }, "Temporary high balance"), h("button", { class: "cross", "aria-label": "Remove temporary high balance", onclick: () => ask("Stop counting temporary high balance cover for this account?") && save({ thb: false }) }, "×")], near && [" ", h("span", { class: "tag warn", "data-tip": "A year's interest would take this over the FSCS limit" }, "Close to limit")])),
   h("td", {}, inline("Held by", person(x.owner), () => select([["a", person("a")], ["b", person("b")], ["joint", "Joint"]], x.owner), v => save({ owner: v }))),
   h("td", {}, inline("Rate", x.rate != null && x.rate + "%", () => input(x.rate, { inputmode: "decimal", style: { width: "80px" } }), v => save({ rate: v.replace("%", "").trim() }), () => save({ rate: null })), h("div", {}, inline("Access", { easy: "Easy access", notice: "Notice", fixed: "Fixed term" }[x.access], () => select([["easy", "Easy access"], ["notice", "Notice"], ["fixed", "Fixed term"]], x.access), v => v === "fixed" ? holdingDialog({ ...x, access: v }) : save({ access: v }))),
     x.access === "fixed" && h("div", { class: "small" }, h("button", { class: "inline soft", onclick: () => holdingDialog(x) }, x.maturity ? "Ends " + nice(x.maturity) : "+ End date"))),
   h("td", { style: { "min-width": "128px" } }, moneyBox({ value: x.amount.toLocaleString("en-GB"), "aria-label": `Amount at ${b.name}`, onchange: e => act(() => api("POST", "holding/" + x.id, { ...x, amount: amountOf(e.target.value) })) })),
   h("td", { class: "num right" }, gbp(x.amount - c.exposed)), h("td", { class: "num right" }, c.exposed > 0.5 ? h("b", {}, gbp(c.exposed)) : "£0"),
   h("td", {}, chip(b.result.score, b.result.band)), h("td", {}, x.amount ? chip(c.risk) : ""),
-  h("td", { class: "tools" }, h("button", { class: "btn plain slim", "aria-label": `Edit ${b.name}`, onclick: () => holdingDialog(x) }, "Edit"), h("button", { class: "btn plain danger slim", "aria-label": `Delete ${b.name}`, onclick: () => confirm(`Delete this ${b.name} account from the app?`) && act(() => api("DELETE", "holding/" + x.id), "Account deleted") }, "Delete")));
+  h("td", { class: "tools" }, h("button", { class: "btn plain slim", "aria-label": `Edit ${b.name}`, onclick: () => holdingDialog(x) }, "Edit"), h("button", { class: "btn plain danger slim", "aria-label": `Delete ${b.name}`, onclick: () => ask(`Delete this ${b.name} account from the app?`) && act(() => api("DELETE", "holding/" + x.id), "Account deleted") }, "Delete")));
 }
 /* A value that turns into a box when clicked. Enter or leaving the box saves, Escape cancels. */
 function inline(name, shown, control, save, clear) {
@@ -366,7 +366,7 @@ function holdingDialog(x = {}) {
     field("Label", h("input", { name: "label", maxlength: 80, value: x.label || "", placeholder: "e.g. Easy access saver" })),
     h("label", { class: "check" }, thb, h("span", {}, "This is a temporary high balance", h("div", { class: "hint" }, `Money from selling your main home, or set aside to buy one, can have up to ${short(S.rules.thb)} of extra FSCS cover per person for six months. The FSCS only confirms this if a bank fails, so keep the paperwork.`))), thbBox],
     d => api("POST", x.id ? "holding/" + x.id : "holding", { ...d, thb: thb.checked }),
-    { remove: x.id && (async () => { if (confirm(`Delete this ${bank(x.bank_id).name} account from the app?`)) { closeDialog(); await act(() => api("DELETE", "holding/" + x.id), "Account deleted"); } }) });
+    { remove: x.id && (async () => { if (ask(`Delete this ${bank(x.bank_id).name} account from the app?`)) { closeDialog(); await act(() => api("DELETE", "holding/" + x.id), "Account deleted"); } }) });
 }
 function spreadDialog() {
   const list = S.holdings.filter(x => ["bank", "society", "treasury"].includes(bank(x.bank_id).type));
@@ -475,7 +475,7 @@ function bankDialog(id) {
       h("li", {}, link(`https://register.fca.org.uk/s/search?q=${b.frn || q}&type=Companies`, "FCA register"), " · ", link("https://www.fscs.org.uk/check-your-money-is-protected/", "FSCS protection checker")))),
     h("div", { class: "row" }, h("button", { class: "btn", onclick: () => factsDialog(id) }, "Enter figures"), ["bank", "society"].includes(b.type) && h("button", { class: "btn", onclick: () => reportDialog(id) }, "Read a report from a link"),
       manual && h("button", { class: "btn plain", onclick: async () => { closeDialog(); await act(() => api("POST", `bank/${id}/clear`), "Your figures were removed"); } }, "Go back to fetched figures"),
-      b.own && h("button", { class: "btn plain danger", onclick: async () => { if (confirm(`Delete ${b.name}?`)) { closeDialog(); await act(() => api("DELETE", "bank/" + id), "Deleted"); } } }, "Delete"))));
+      b.own && h("button", { class: "btn plain danger", onclick: async () => { if (ask(`Delete ${b.name}?`)) { closeDialog(); await act(() => api("DELETE", "bank/" + id), "Deleted"); } } }, "Delete"))));
 }
 const factFields = (b = {}) => [h("div", { class: "grid2" }, ["S&P", "Moody's", "Fitch"].map(a => field(a + " rating", h("input", { name: "r_" + a, value: b.ratings?.ratings?.[a] || "", maxlength: 6 }))))];
 const metricFields = (b = {}) => h("div", { class: "grid2" }, METRICS.map(m => field(m[1] + " (%)", h("input", { name: "m_" + m[0], inputmode: "decimal", value: b.metrics?.[m[0]] ?? "" }))));
@@ -494,7 +494,7 @@ function reportDialog(id) {
 function addBankDialog() {
   const type = select(Object.entries(TYPE).filter(t => t[0] !== "treasury"), "bank", { name: "type" });
   const ratios = h("div", {}, metricFields()), note = h("p", { class: "soft small" });
-  const sync = () => { const deposit = ["bank", "society"].includes(type.value); ratios.hidden = !deposit; note.textContent = deposit ? "Counted as its own banking licence, with its own FSCS limit. If it shares a licence with a listed bank, use that bank instead." : "Scored on its credit rating alone and treated as not covered by the FSCS deposit limit, so its score is not directly comparable with a bank's."; };
+  const sync = () => { const deposit = ["bank", "society"].includes(type.value); ratios.hidden = !deposit; note.textContent = tr(deposit ? "Counted as its own banking licence, with its own FSCS limit. If it shares a licence with a listed bank, use that bank instead." : "Scored on its credit rating alone and treated as not covered by the FSCS deposit limit, so its score is not directly comparable with a bank's."); };
   type.onchange = sync; sync();
   formDialog("Add a bank or investment", [h("div", { class: "grid2" }, field("Name", h("input", { name: "name", required: true, maxlength: 80 })), field("Type", type)), note, factFields(), h("label", { class: "check" }, h("input", { type: "checkbox", name: "unrated" }), "No agency rates it"), ratios,
     field("Source link", h("input", { type: "url", name: "source", placeholder: "https://" }))], d => api("POST", "bank", collect(d)), { button: "Add" });
@@ -522,9 +522,10 @@ function eventsBetween(from, to) {
   for (const a of S.auto_events) if (a.date >= from && a.date <= to) out.push(a);
   return out.sort((p, q) => (p.date + (p.time || "")).localeCompare(q.date + (q.time || "")));
 }
+const shownTitle = e => ["money", "warning"].includes(e.type) ? e.title : raw(e.title);      // your own titles are never translated
 const openEvent = e => e.type === "event" ? eventDialog(S.events.find(x => x.id === e.id)) : ["todo", "deadline"].includes(e.type) ? todoDialog(e)
   : openDialog(h("div", { class: "body" }, h("h2", {}, e.title), h("p", {}, nice(e.date)), e.notes && h("p", {}, e.notes), h("p", { class: "soft small" }, (LEGEND.find(l => l[0] === e.type)?.[2] || "") + ". Added automatically from your accounts."), h("div", { class: "right" }, h("button", { class: "btn", onclick: closeDialog }, "Close"))));
-const eventRow = e => h("li", {}, h("span", { class: "when" }, nice(e.date, e.date.slice(0, 4) !== S.today.slice(0, 4))), h("span", { class: "grow" }, h("button", { class: "linkish key", style: { "--k": `var(${KIND[e.type]})` }, onclick: () => openEvent(e) }, e.title),
+const eventRow = e => h("li", {}, h("span", { class: "when" }, nice(e.date, e.date.slice(0, 4) !== S.today.slice(0, 4))), h("span", { class: "grow" }, h("button", { class: "linkish key", style: { "--k": `var(${KIND[e.type]})` }, onclick: () => openEvent(e) }, shownTitle(e)),
   h("div", { class: "soft small" }, [e.time, e.type === "todo" && "To do", e.type === "deadline" && "Deadline: " + timeLeft(e.date).toLowerCase(), e.who && e.who !== "both" && person(e.who)].filter(Boolean).join(" · "))));
 function calendar() {
   ui.month ??= S.today.slice(0, 7);
@@ -540,7 +541,7 @@ function calendar() {
     const l = evs.filter(e => e.date === d);
     return h("div", { class: "day" + (d.startsWith(ui.month) ? "" : " out") + (d === S.today ? " today" : ""), onclick: () => eventDialog({ date: d }) },
       h("button", { class: "d", "aria-label": "Add event on " + nice(d) }, +d.slice(8)),
-      l.slice(0, 3).map(e => h("button", { class: "ev" + (e.type === "deadline" ? " dead" : ""), style: { "--k": `var(${KIND[e.type]})` }, "data-tip": e.title, "aria-label": e.title, onclick: x => { x.stopPropagation(); openEvent(e); } }, (e.time ? e.time + " " : "") + e.title)), l.length > 3 && h("span", { class: "soft small" }, `+${l.length - 3} more`));
+      l.slice(0, 3).map(e => h("button", { class: "ev" + (e.type === "deadline" ? " dead" : ""), style: { "--k": `var(${KIND[e.type]})` }, "data-tip": shownTitle(e).data ?? e.title, "aria-label": e.title, onclick: x => { x.stopPropagation(); openEvent(e); } }, e.time ? e.time + " " : "", shownTitle(e))), l.length > 3 && h("span", { class: "soft small" }, `+${l.length - 3} more`));
   })),
   h("div", { class: "row between" }, h("div", { class: "legend" }, LEGEND.filter(([k]) => evs.some(e => e.type === k)).map(([k, t, tip]) => h("span", { "data-tip": tip, style: { "--k": `var(${KIND[k]})` } }, t))),
     h("a", { class: "btn", href: "/calendar.ics", "data-tip": "A file you can import into Outlook, Google or Apple Calendar" }, "Export calendar")),
@@ -552,7 +553,7 @@ function eventDialog(e = {}) {
     h("div", { class: "grid2" }, group("Date", dateBox({ name: "date", label: "Date", value: e.date || S.today, blank: false })), field("Time", h("input", { type: "time", name: "time", value: e.time || "" })),
       field("Who", select(WHO(), e.who || "both", { name: "who" })), field("Repeats", select([["none", "Never"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]], e.repeat || "none", { name: "repeat" }))),
     field("Notes", h("textarea", { name: "notes", rows: 3, value: e.notes || "" }))], d => api("POST", e.id ? "event/" + e.id : "event", d),
-    { remove: e.id && (async () => { if (confirm(e.repeat !== "none" ? "Delete this event and all its repeats?" : "Delete this event?")) { closeDialog(); await act(() => api("DELETE", "event/" + e.id), "Event deleted"); } }) });
+    { remove: e.id && (async () => { if (ask(e.repeat !== "none" ? "Delete this event and all its repeats?" : "Delete this event?")) { closeDialog(); await act(() => api("DELETE", "event/" + e.id), "Event deleted"); } }) });
 }
 
 // ---- to-do
@@ -561,14 +562,14 @@ const timeLeft = d => { const n = daysTo(d); return n < -1 ? `${-n} days late` :
 const urgency = d => daysTo(d) <= 3 ? " urgent" : daysTo(d) <= 14 ? " warn" : "";
 const deadlines = () => S.todos.filter(t => t.deadline && t.due && !t.done).sort((p, q) => p.due.localeCompare(q.due));
 const deadlineTick = on => h("label", { class: "check", "data-tip": "Highlights it here, on the Overview and in the calendar" }, h("input", { type: "checkbox", name: "deadline", checked: !!on }), "Deadline");
-const deadlineRow = t => h("li", {}, h("span", { class: "tag big-tag" + urgency(t.due) }, timeLeft(t.due)), h("span", { class: "grow" }, h("button", { class: "linkish", onclick: () => todoDialog(t) }, t.title), h("div", { class: "soft small" }, nice(t.due) + (t.who !== "both" ? " · " + person(t.who) : ""))));
+const deadlineRow = t => h("li", {}, h("span", { class: "tag big-tag" + urgency(t.due) }, timeLeft(t.due)), h("span", { class: "grow" }, h("button", { class: "linkish", onclick: () => todoDialog(t) }, raw(t.title)), h("div", { class: "soft small" }, nice(t.due) + (t.who !== "both" ? " · " + person(t.who) : ""))));
 const oldDate = t => t.due && t.due < "2000";      // typed before the calendar picker existed
 const STARTER = ["Get a mortgage agreement in principle", "Choose a solicitor or conveyancer", "Gather ID and proof of where the deposit came from", "Keep sale and inheritance papers for FSCS temporary cover", "Check how long each account takes to release money", "Agree when to move the deposit into one account"];
 function todo() {
   const list = S.todos.filter(t => ui.who === "all" || t.who === ui.who || t.who === "both");
   const open = list.filter(t => !t.done).sort((p, q) => (p.due || "9999").localeCompare(q.due || "9999") || p.id - q.id), done = list.filter(t => t.done).reverse();
   const row = t => h("li", { class: t.done ? "done" : null }, h("input", { type: "checkbox", checked: t.done, "aria-label": "Done: " + t.title, style: { "margin-top": "3px" }, onchange: e => act(() => api("POST", "todo/" + t.id, { ...t, ...(oldDate(t) && { due: null, deadline: false }), done: e.target.checked })) }),
-    h("span", { class: "grow" }, h("button", { class: "linkish", onclick: () => todoDialog(t) }, t.title), t.notes && h("div", { class: "soft small" }, t.notes)), t.who !== "both" && h("span", { class: "tag" }, person(t.who)),
+    h("span", { class: "grow" }, h("button", { class: "linkish", onclick: () => todoDialog(t) }, raw(t.title)), t.notes && h("div", { class: "soft small" }, raw(t.notes))), t.who !== "both" && h("span", { class: "tag" }, person(t.who)),
     t.deadline && !t.done && h("span", { class: "tag" + urgency(t.due) }, "Deadline"),
     t.due && (oldDate(t) ? h("span", { class: "tag warn" }, "Check the date") : h("span", { class: "tag" + (!t.done && t.due < S.today ? " warn" : "") }, (!t.done && t.due < S.today ? "Overdue: " : "") + nice(t.due, t.due.slice(0, 4) !== S.today.slice(0, 4)))),
     t.done && h("button", { class: "btn plain danger slim", "aria-label": "Delete: " + t.title, onclick: () => act(() => api("DELETE", "todo/" + t.id), "To-do deleted") }, "Delete"));
@@ -579,9 +580,9 @@ function todo() {
   h("form", { class: "card row", onsubmit: async e => { e.preventDefault(); const add = e.target.querySelector(".btn.main"); if (add.disabled) return; add.disabled = true; setTimeout(() => add.disabled = false, 1500); const d = Object.fromEntries(new FormData(e.target)); title.blur(); if (await act(() => api("POST", "todo", d))) $("form [name=title]")?.focus(); } }, title,
     select(WHO(), "both", { name: "who", "aria-label": "Who", style: { width: "150px" } }), dateBox({ name: "due", label: "Due date" }), deadlineTick(), h("button", { class: "btn main" }, "Add")),
   h("section", { class: "card" }, open.length ? h("ul", { class: "list" }, open.map(row)) : h("div", { class: "stack" }, h("p", { class: "soft" }, done.length ? "All done." : "Nothing to do yet."),
-    !S.todos.length && h("div", {}, h("button", { class: "btn", onclick: () => act(async () => { for (const t of STARTER) await api("POST", "todo", { title: t }); }) }, "Add a house-buying starter list")))),
+    !S.todos.length && h("div", {}, h("button", { class: "btn", onclick: () => act(async () => { for (const t of STARTER) await api("POST", "todo", { title: tr(t) }); }) }, "Add a house-buying starter list")))),
   done.length > 0 && h("section", { class: "card" }, h("details", { open: ui.doneOpen, ontoggle: e => ui.doneOpen = e.target.open }, h("summary", {}, `Done (${done.length})`), h("ul", { class: "list" }, done.map(row)),
-    done.length > 1 && h("button", { class: "btn plain danger", onclick: () => { if (confirm(`Delete all ${done.length} done to-dos? This cannot be undone.`)) act(async () => { for (const t of done) await api("DELETE", "todo/" + t.id); }, "Done to-dos deleted"); } }, "Delete all done"))))];
+    done.length > 1 && h("button", { class: "btn plain danger", onclick: () => { if (ask(`Delete all ${done.length} done to-dos? This cannot be undone.`)) act(async () => { for (const t of done) await api("DELETE", "todo/" + t.id); }, "Done to-dos deleted"); } }, "Delete all done"))))];
 }
 function todoDialog(t) {
   t = S.todos.find(x => x.id === t.id);
@@ -615,6 +616,7 @@ function settings() {
   const update = h("div", { class: "stack tight" });
   const only = h("p", { class: "soft" }, "Change this on the computer that runs the app.");
   return [h("div", { class: "head" }, h("h1", {}, "Settings"), h("button", { class: "btn only-phone", onclick: () => go("appearance") }, "Appearance")), h("div", { class: "stack" },
+    h("section", { class: "card stack" }, h("div", { class: "row between" }, h("h2", {}, "Language", lang.now === "ko" ? " / Language" : " / 언어"), langPicker()), h("p", { class: "soft small" }, "Each device remembers its own choice, so you can each use a different language. ", "Names of banks, schools and places stay in English, and so does anything you typed yourselves.")),
     h("section", { class: "card stack" }, h("h2", {}, "Your names"), h("div", { class: "grid2", style: { "max-width": "480px" } }, field("First person", nameBox("name_a")), field("Second person", nameBox("name_b")))),
     h("section", { class: "card stack" }, h("div", { class: "row between" }, h("h2", {}, "Bank data"), h("button", { class: "btn", disabled: !!S.progress, onclick: refreshNow }, S.progress ? `Refreshing ${S.progress.done}/${S.progress.total}` : "Refresh now")),
       h("div", { style: { "max-width": "240px" } }, field("Check sources", select([["1", "Every day"], ["7", "Every week"], ["30", "Every month"], ["0", "Only when I ask"]], String(s.every_days), { onchange: e => act(() => api("POST", "settings", { every_days: +e.target.value }), "Saved") }), "Runs while the app is open.")),
@@ -631,7 +633,7 @@ function settings() {
       h("p", { class: "soft" }, "A transfer file holds everything: accounts, calendar, to-dos, shortlist, reports and the private school results you loaded. Install Couple Hub on the other computer, then load the file there. The two copies do not stay in step afterwards."),
       h("div", { class: "row" }, h("a", { class: "btn", href: "/api/transfer", download: "" }, "Save a transfer file"), h("label", { class: "btn", tabindex: 0 }, "Load a transfer file", h("input", { type: "file", accept: ".couplehub", hidden: true, onchange: async e => {
         const f = e.target.files[0]; e.target.value = "";
-        if (!f || !confirm("Replace everything in this copy with the transfer file? A backup of what is here now is kept in the data folder.")) return;
+        if (!f || !ask("Replace everything in this copy with the transfer file? A backup of what is here now is kept in the data folder.")) return;
         try { const r = await fetch("/api/transfer", { method: "POST", body: f }), d = await r.json(); if (!r.ok) throw new Error(d.error); toast("Loaded. Restarting…"); waitForRestart("Everything has been loaded", true); } catch (x) { toast(x.message); } } }))),
       h("p", { class: "soft small" }, "The file is not locked and includes your account balances, so keep it somewhere private, such as your own cloud storage or a USB stick. Never put it on GitHub.")),
     S.local && S.windows && h("section", { class: "card stack" }, h("h2", {}, "Desktop shortcut"), h("p", { class: "soft" }, "Start Couple Hub by double-clicking its logo on your desktop. If you move the app's folder, add the shortcut again."),
@@ -639,14 +641,14 @@ function settings() {
     h("section", { class: "card stack" }, h("h2", {}, "Updates"), h("p", {}, `You have version ${S.version}.`), !S.local ? only : [
       h("form", { class: "row", onsubmit: e => { e.preventDefault(); act(() => api("POST", "settings", { repo: e.target.repo.value, branch: e.target.branch.value }), "Saved"); } }, h("input", { name: "repo", "aria-label": "GitHub repository", placeholder: "GitHub repository, e.g. yourname/couple-hub", value: s.repo, style: { flex: "1 1 280px" } }), h("input", { name: "branch", "aria-label": "Branch", value: s.branch, style: { width: "110px" } }), h("button", { class: "btn" }, "Save")),
       h("div", { class: "row" }, h("button", { class: "btn", disabled: !s.repo, onclick: async e => {
-        const b = e.currentTarget; b.disabled = true; update.replaceChildren("Checking…");
+        const b = e.currentTarget; b.disabled = true; update.replaceChildren(tr("Checking…"));
         try { const x = await api("POST", "update/check"); update.replaceChildren(x.available ? h("div", { class: "row" }, h("span", {}, `Version ${x.latest} is available.`), h("button", { class: "btn main", onclick: () => install(() => api("POST", "update/apply")) }, "Install and restart")) : `Version ${x.latest} is the latest.`); }
-        catch (x) { update.replaceChildren(x.message); }
+        catch (x) { update.replaceChildren(tr(x.message)); }
         b.disabled = false;
       } }, "Check for updates"),
-        h("label", { class: "btn", tabindex: 0 }, "Install from a zip file", h("input", { type: "file", accept: ".zip", hidden: true, onchange: e => { const f = e.target.files[0]; if (f && confirm(`Install ${f.name}? Only use a copy of Couple Hub you trust.`)) install(async () => { const x = await fetch("/api/update/upload", { method: "POST", body: f }); const d = await x.json(); if (!x.ok) throw new Error(d.error); return d; }); } }))), update,
+        h("label", { class: "btn", tabindex: 0 }, "Install from a zip file", h("input", { type: "file", accept: ".zip", hidden: true, onchange: e => { const f = e.target.files[0]; if (f && ask(`Install ${f.name}? Only use a copy of Couple Hub you trust.`)) install(async () => { const x = await fetch("/api/update/upload", { method: "POST", body: f }); const d = await x.json(); if (!x.ok) throw new Error(d.error); return d; }); } }))), update,
       h("p", { class: "soft small" }, "Updates are tested before they replace anything. Your accounts, calendar and to-dos stay on this computer in the data folder, with a backup taken each time. The repository has to be public.")]))];
-  async function install(fn) { update.replaceChildren("Installing…"); try { const r = await fn(); update.replaceChildren("Restarting…"); waitForRestart(`Updated to version ${r.version}`, true); } catch (e) { update.replaceChildren(h("p", { class: "note" }, e.message)); } }
+  async function install(fn) { update.replaceChildren(tr("Installing…")); try { const r = await fn(); update.replaceChildren(tr("Restarting…")); waitForRestart(`Updated to version ${r.version}`, true); } catch (e) { update.replaceChildren(h("p", { class: "note" }, e.message)); } }
 }
 async function waitForRestart(msg, reload) {
   toast("Restarting…");
@@ -660,7 +662,7 @@ async function waitForRestart(msg, reload) {
 function loginPage() {
   S = null;
   $("#app").replaceChildren(h("form", { class: "login stack", onsubmit: async e => { e.preventDefault(); try { await api("POST", "login", { pin: e.target.pin.value }); await load(); } catch (x) { toast(x.message); } } },
-    h("img", { src: "icon.svg", alt: "", width: 56, height: 56 }), h("h1", {}, "Couple Hub"), field("PIN", h("input", { type: "password", name: "pin", autocomplete: "current-password", autofocus: true, required: true }), "Set in Settings on the computer that runs the app."), h("button", { class: "btn main" }, "Open")));
+    h("img", { src: "icon.svg", alt: "", width: 56, height: 56 }), h("h1", {}, "Couple Hub"), langPicker(), field("PIN", h("input", { type: "password", name: "pin", autocomplete: "current-password", autofocus: true, required: true }), "Set in Settings on the computer that runs the app."), h("button", { class: "btn main" }, "Open")));
 }
 
 // ---- keep both of your screens in step
