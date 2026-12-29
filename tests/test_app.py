@@ -16,6 +16,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app as web  # noqa: E402
 import engine  # noqa: E402
+import isc  # noqa: E402
 import performance  # noqa: E402
 import pillar3  # noqa: E402
 import schools  # noqa: E402
@@ -211,6 +212,34 @@ class Results(unittest.TestCase):
         self.assertEqual((new["schools"], new["files"]["k4"], new["ofsted"], len(problems)), ({"1": old["schools"]["1"]}, "x", old["ofsted"], 4))
 
 
+def workbook(rows):
+    cells = lambda i, r: "".join(f'<c r="{chr(65 + n)}{i}" t="str"><v>{v}</v></c>' for n, v in enumerate(r))
+    body = "".join(f'<row r="{i}">{cells(i, r)}</row>' for i, r in enumerate(rows, 1))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("xl/worksheets/sheet1.xml", f'<worksheet xmlns="{isc.NS[1:-1]}"><sheetData>{body}</sheetData></worksheet>')
+    return out.getvalue()
+
+
+class PrivateResults(unittest.TestCase):
+    schools = [{"urn": 1, "name": "King's College School", "private": True, "borough": "Merton"}, {"urn": 2, "name": "City of London School", "private": True, "borough": "City of London"},
+               {"urn": 3, "name": "City of London School for Girls", "private": True, "borough": "City of London"}, {"urn": 4, "name": "St Mary's School", "private": True, "borough": "Camden", "address": "Fitzjohns Avenue, London"},
+               {"urn": 5, "name": "Highgate School", "borough": "Haringey"}]
+    head = ["Name", "Town", "County"] + [isc.A_LEVEL + k for k in ("Entries", "Astar", "A", "B")]
+    name = "alevelcombined_202610231206-boys-and-girls.xlsx"
+
+    def test_names_and_places(self):
+        raw = workbook([self.head, ["King&#8217;s College School, Wimbledon", "Wimbledon", "Greater London", 10, 5, 2, 1], ["City of London School", "London", "Greater London", 4, 1, 1, 1],
+                        ["St Mary's School", "Ascot", "Berkshire", 9, 9, 0, 0], ["Highgate School", "Highgate", "Greater London", 3, 3, 0, 0], ["Nobody", "London", "Greater London", 0, 0, 0, 0]])
+        kind, year, got, missed = isc.parse(raw, self.name, self.schools)
+        self.assertEqual((kind, year, missed), ("alevel", "2026", ["Highgate School"]))      # the state school is never matched, nor the Ascot namesake
+        self.assertEqual({u: (v["top"], v["ab"]) for u, v in got.items()}, {"1": (70.0, 80.0), "2": (50.0, 75.0)})
+
+    def test_wrong_files(self):
+        for raw, name in ((b"nonsense", self.name), (workbook([["Name"], ["x"]]), self.name), (workbook([self.head, ["x", "y", "z", 1, 1, 0, 0]]), "results.xlsx")):
+            self.assertRaises(ValueError, isc.parse, raw, name, self.schools)
+
+
 class Schools(unittest.TestCase):
     def test_map_position(self):
         lat, lon = schools.to_latlon(527397, 184510)        # postcodes.io gives 51.545116, -0.164182 for NW3 3EL
@@ -365,7 +394,14 @@ class Server(unittest.TestCase):
                 if f"N1 9GU|{urn}" in self.app.homes()["travel"] and not self.app.homes()["busy"]:
                     break
                 time.sleep(.02)
+            more = {"urn": urn, "fee": "8,000", "fee_vat": "ex", "visit": "8", "press": [{"name": "Tatler", "year": "2026", "url": ""}, {"name": ""}]}
+            self.assertEqual(self.call("POST", f"/api/school/{mine}", more)[0], 200)
+            for bad in ({"fee_url": "javascript:alert(1)"}, {"visit": 11}, {"press": [{"name": "Tatler", "url": "nope"}]}):
+                self.assertEqual(self.call("POST", f"/api/school/{mine}", {**more, **bad})[0], 400, bad)
+        self.assertEqual(self.call("POST", "/api/settings", {"weights": {"fees": 40, "junk": 9}})[0], 200)
         got = json.loads(self.call("GET", "/api/state")[1])["homes"]
+        self.assertEqual((got["shortlist"][0]["fee"], got["shortlist"][0]["press"]), (8000, [{"name": "Tatler", "year": 2026, "url": ""}]))
+        self.assertEqual((got["weights"]["fees"], got["weights"]["gcse"], "junk" in got["weights"]), (40, 15, False))
         self.assertEqual(got["travel"][f"N1 9GU|{urn}"]["transit"]["min"], 20)
         self.assertEqual(got["shortlist"][0]["status"], "considering")
         self.assertEqual(self.call("POST", f"/api/place/{place}", {"postcode": "n19gu", "title": "Renamed"})[0], 200)   # no lookup needed

@@ -54,7 +54,7 @@ function homes() {
   setTimeout(drawResults);
   return [top, h("div", { class: "stack" },
     S.homes.error && h("div", { class: "note row between" }, h("span", {}, S.homes.error), h("button", { class: "btn", onclick: () => act(() => api("POST", "journeys", {})) }, "Try again")),
-    placesCard(), h("section", { class: "card stack" }, filterRow(), h("div", { class: "mapgrid" }, mapBox(), h("div", { class: "results", id: "results" }))), shortlistCard(),
+    placesCard(), h("section", { class: "card stack" }, filterRow(), h("div", { class: "mapgrid" }, mapBox(), h("div", { class: "results", id: "results" }))), shortlistCard(), iscCard(),
     h("p", { class: "soft small row" }, `School list dated ${nice(S.homes.as_of)}, from the government's Get Information About Schools register. Results are from the Department for Education, and inspections are from Ofsted, up to ${nice(S.homes.ofsted_as_of)}.`,
       h("button", { class: "btn plain", disabled: !!S.homes.busy, onclick: () => act(() => api("POST", "schools", {}), "Updating the school list") }, "Update the list")))];
 }
@@ -110,7 +110,7 @@ function drawResults() {
 function star(s) {
   const mine = listed(s.urn);
   return h("button", { class: "star", "aria-pressed": String(!!mine), "aria-label": `${mine ? "Remove from" : "Add to"} shortlist: ${s.name}`, "data-tip": mine ? "On your shortlist" : "Add to shortlist",
-    onclick: async e => { e.currentTarget.disabled = true; if (mine && (mine.notes || mine.status !== "considering") && !confirm(`Remove ${s.name} and its notes from your shortlist?`)) { e.target.disabled = false; return; } await act(() => mine ? api("DELETE", "school/" + mine.id) : api("POST", "school", { urn: s.urn })); } }, mine ? "★" : "☆");
+    onclick: async e => { e.currentTarget.disabled = true; if (mine && (mine.notes || mine.status !== "considering" || mine.fee || mine.visit != null || mine.leavers != null || mine.standards || mine.press?.length) && !confirm(`Remove ${s.name} and its notes from your shortlist?`)) { e.target.disabled = false; return; } await act(() => mine ? api("DELETE", "school/" + mine.id) : api("POST", "school", { urn: s.urn })); } }, mine ? "★" : "☆");
 }
 
 // ---- the map
@@ -186,9 +186,9 @@ function schoolDialog(urn) {
     row("Pupils", s.pupils && s.pupils.toLocaleString("en-GB") + (s.places ? ` (room for ${s.places.toLocaleString("en-GB")})` : "")), row("Address", [s.address, s.postcode].filter(Boolean).join(", ")), row("Borough", s.borough),
     S.homes.places.map(p => row("From " + p.title, [`${miles(p, s).toFixed(1)} miles in a straight line`, mine && h("div", {}, trip(p, urn))])), row("Links", h("span", { class: "row" }, s.web && link(s.web, "School website"), reportLink(s), link("https://get-information-schools.service.gov.uk/Establishments/Establishment/Details/" + urn, "Official record"))))),
     s.closing && h("p", { class: "note" }, "This school is due to close."), ofstedBlock(s), resultsBlock(s),
-    h("div", { class: "grid2" }, field("Status", select(STATUS, mine?.status || "considering", { name: "status" }))), field("Your notes", h("textarea", { name: "notes", rows: 3, value: mine?.notes || "" })),
+    h("div", { class: "grid2" }, field("Status", select(STATUS, mine?.status || "considering", { name: "status" }))), s.private && privateFields(s, mine), field("Your notes", h("textarea", { name: "notes", rows: 3, value: mine?.notes || "" })),
     h("div", {}, h("button", { type: "button", class: "btn", onclick: () => { closeDialog(); eventDialog({ title: "Visit " + s.name, notes: [s.address, s.postcode].filter(Boolean).join(", ") }); } }, "Add a visit to the calendar"))],
-    d => api("POST", mine ? "school/" + mine.id : "school", { ...d, urn }), { button: mine ? "Save" : "Add to shortlist",
+    d => api("POST", mine ? "school/" + mine.id : "school", { ...mine, ...d, ...(s.private ? { press: [0, 1, 2].map(i => ({ name: d["press" + i], year: d["year" + i], url: d["url" + i] })) } : {}), urn }), { button: mine ? "Save" : "Add to shortlist",
       remove: mine && (async () => { if (confirm(`Remove ${s.name} and its notes from your shortlist?`)) { closeDialog(); await act(() => api("DELETE", "school/" + mine.id), "Removed from your shortlist"); } }) });
 }
 
@@ -201,8 +201,10 @@ function headline(s) {
   return [a && `Year 6 tests ${a[1].met}%`, b && `GCSE ${b[1].em5}%`, c && `A level ${c[1].grade}`].filter(Boolean).join(" · ");
 }
 function cell(s, stage) {
+  const own = stage === "k4" && iscLatest(s, "gcse");
+  if (own) return [h("b", {}, own[1].top + "%"), ` at 9–7 in ${own[0]}`, h("div", { class: "soft small" }, "Reported to the ISC")];
   const n = newest(s, stage, { k2: "met", k4: "em5", k5: "aps" }[stage]);
-  if (!n) return h("span", { class: "soft" }, stage === "k4" && s.private && has(s, "s") ? "Not comparable" : "–");
+  if (!n) return h("span", { class: "soft" }, stage === "k4" && s.private && has(s, "s") ? "Not reported" : "–");
   const [y, v] = n, place = stage === "k5" ? "England" : "London";
   return [h("b", {}, stage === "k2" ? v.met + "%" : stage === "k4" ? v.em5 + "%" : v.grade), ` in ${y}`, h("div", { class: "soft small" }, stage === "k5" ? `${v.aps} points. ${place} ${mean(stage, y, "aps", place)}` : `${place} average ${mean(stage, y, stage === "k2" ? "met" : "em5")}%`)];
 }
@@ -245,9 +247,97 @@ function resultsBlock(s) {
   return [yearTable(s, "k2", "Year 6 tests", [["Expected standard in reading, writing and maths", "met", "%", "London"], ["Higher standard", "high", "%", "London"], ["Reading score", "reading", "", "London"], ["Maths score", "maths", "", "London"]],
     [three && `Three-year average for the expected standard: ${three[1].avg3}%. `, "One class can swing a year's figure a lot. Scores run from 80 to 120."]),
     yearTable(s, "k4", "GCSE", [["Grade 5 or above in English and maths", "em5", "%", "London"], ["Grade 4 or above in English and maths", "em4", "%", "London"], ["Attainment 8 score", "a8", "", "London"], ["Progress 8 score", "p8"]], "Attainment 8 is the average score across eight subjects. Progress 8 compares pupils with others who started at a similar level: 0 is average. It was not produced for 2025 or 2026. 2026 figures are provisional."),
-    s.private && !s.special && has(s, "s") && h("div", { class: "stack tight" }, h("h3", {}, "GCSE"), h("p", { class: "soft small" }, "Not shown for private schools. Many take International GCSEs, which the official tables leave out, so a strong school can appear as 0%. Check the school's own website.")),
+    iscBlock(s),
     s.private && has(s, "p") && h("p", { class: "soft small" }, "There are no official Year 6 test results here for private schools."),
     yearTable(s, "k5", "A level", [["Average grade", "grade", "", "England"], ["Average points per A level", "aps", "", "England"], ["AAB or better, with two facilitating subjects", "aab", "%", "England"], ["Progress compared with similar students", "band"]], "An A* is 60 points, an A is 50 and a B is 40.")];
+}
+
+// ---- private schools: fees, ISC results and a score with adjustable weights
+const iscLatest = (s, kind) => { const y = Object.keys(s.isc?.[kind] || {}).sort().pop(); return y && [y, s.isc[kind][y]]; };
+const termly = x => x.fee * (x.fee_vat === "ex" ? 1.2 : 1), yearly = x => termly(x) * 3;
+function iscBlock(s) {
+  if (!s.private || s.special || !has(s, "s")) return null;
+  const g = iscLatest(s, "gcse"), a = iscLatest(s, "alevel");
+  return h("div", { class: "stack tight" }, h("h3", {}, "Results reported to the Independent Schools Council"),
+    g && h("p", {}, "GCSE ", g[0], ": ", h("b", {}, g[1].top + "%"), ` of grades at 9 to 7, from ${g[1].n} pupils taking ${g[1].each} each on average. Includes International GCSEs.`),
+    a && h("p", {}, "A level ", a[0], ": ", h("b", {}, a[1].top + "%"), ` of grades at A* or A, and ${a[1].ab}% at A* to B, from ${a[1].n} students.`),
+    !g && h("p", { class: "soft small" }, S.homes.isc.gcse ? "This school's GCSE results are not in the ISC file, so check its own website. The official GCSE tables leave out most International GCSEs, so they are not shown." : "The official GCSE tables leave out most International GCSEs, so they are not shown for private schools. You can load the ISC's own file at the bottom of this page."));
+}
+function iscCard() {
+  const have = S.homes.isc, out = h("div", {});
+  const send = async files => {
+    out.replaceChildren("Reading…");
+    const lines = [];
+    for (const f of files) {
+      try {
+        const r = await fetch("/api/private-results", { method: "POST", headers: { "X-File-Name": f.name.replace(/[^\w.-]/g, "_") }, body: f }), d = await r.json();
+        lines.push(r.ok ? `${d.kind === "gcse" ? "GCSE" : "A level"} ${d.year}: ${d.schools} London schools matched.${d.missed.length ? " Not matched: " + d.missed.join(", ") + "." : ""}` : `${f.name}: ${d.error}`);
+      } catch { lines.push(`${f.name}: could not be read`); }
+    }
+    await load(); toast(lines.join(" "));
+  };
+  return h("section", { class: "card stack" }, h("h2", {}, "Private school exam results"),
+    h("p", {}, "The Independent Schools Council publishes results each year, with International GCSEs included. Not every school takes part. Its terms allow personal use only, so you load the files yourself and they stay in your data folder."),
+    h("p", { class: "soft" }, have.gcse || have.alevel ? "Loaded: " + [have.gcse && "GCSE " + have.gcse.join(", "), have.alevel && "A level " + have.alevel.join(", ")].filter(Boolean).join(" and ") : "Nothing loaded yet."),
+    h("div", { class: "row" }, link("https://www.isc.co.uk/research/exam-results/", "Open the ISC results page"), h("label", { class: "btn", tabindex: 0 }, "Load the downloaded files", h("input", { type: "file", accept: ".xlsx", multiple: true, hidden: true, onchange: e => e.target.files.length && send([...e.target.files]) }))),
+    h("p", { class: "soft small" }, "Download “Year 11 GCSE Boys and Girls” and “Year 13 A Level Boys and Girls”, and keep their file names."), out);
+}
+function privateFields(s, x = {}) {
+  const press = x.press || [], senior = has(s, "s") || has(s, "x");
+  const fee = moneyBox({ name: "fee", value: x.fee ?? "" }), vat = select([["inc", "Includes VAT"], ["ex", "Before VAT"], ["none", "No VAT applies"]], x.fee_vat || "inc", { name: "fee_vat" }), sum = h("p", { class: "soft small", role: "status" });
+  const work = () => { const t = { fee: amountOf(fee.querySelector("input").value), fee_vat: vat.value }; sum.textContent = t.fee ? `${gbp(termly(t))} a term and ${gbp(yearly(t))} a year${t.fee_vat === "none" ? "" : ", including 20% VAT"}. Extras such as lunch, uniform and trips may be on top.` : "Private school fees carry 20% VAT. Nursery classes for children under compulsory school age are usually exempt."; };
+  fee.addEventListener("input", work); vat.addEventListener("change", work); work();
+  const mark = (name, label, hint) => field(label, select([["", "Not marked"], ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(n => [String(n), String(n)])], x[name] != null ? String(x[name]) : "", { name }), hint);
+  return [h("h3", {}, "Fees"), h("div", { class: "grid2" }, field("Day fee for one term", fee), field("VAT", vat), field("Year group and school year", h("input", { name: "fee_for", maxlength: 60, value: x.fee_for || "", placeholder: "e.g. Year 7, 2026/27" })), field("Link to the fees page", h("input", { name: "fee_url", type: "url", maxlength: 500, value: x.fee_url || "", placeholder: "https://" }))), sum, x.fee_url && h("p", { class: "small" }, link(x.fee_url, "Open the fees page")),
+    h("h3", {}, "Your view"), h("div", { class: "grid2" }, mark("visit", "Your mark after visiting", "Out of 10"), !senior && mark("leavers", "Leavers' destinations", "Out of 10: how well its senior schools suit you"),
+      field("Meets the independent school standards?", select([["", "Not checked"], ["met", "All met"], ["not", "Not all met"]], x.standards || "", { name: "standards" }), "From its latest inspection report")),
+    h("h3", {}, "Featured in other publications"), [0, 1, 2].map(i => h("div", { class: "pressrow" }, select([["", "None"], ...S.homes.press.map(p => [p, p])], press[i]?.name || "", { name: "press" + i, "aria-label": "Publication" }), h("input", { name: "year" + i, inputmode: "numeric", maxlength: 4, placeholder: "Year", "aria-label": "Year", value: press[i]?.year || "" }), h("input", { name: "url" + i, type: "url", maxlength: 500, placeholder: "Link (optional)", "aria-label": "Link", value: press[i]?.url || "" }))),
+    press.some(p => p.url) && h("p", { class: "row small" }, press.filter(p => p.url).map(p => link(p.url, `${p.name}${p.year ? " " + p.year : ""}`)))];
+}
+const between = (v, zero, full) => Math.max(0, Math.min(100, Math.round(100 * (v - zero) / (full - zero))));
+const FACTORS = { progress: "A-level progress", alevel: "A-level grades", gcse: "GCSE grades", journey: "Journey time", fees: "Fees", visit: "Your mark after visiting", press: "Other publications" };
+function scoreOf(s, x) {
+  const w = S.homes.weights, senior = has(s, "s") || has(s, "x"), parts = [];
+  const add = (label, weight, points, why) => { if (weight > 0) parts.push({ label, weight, points, why }); };
+  if (senior) {
+    const p = newest(s, "k5", "va"), a = newest(s, "k5", "aps"), g = iscLatest(s, "gcse");
+    if (has(s, "x")) {
+      add(FACTORS.progress, w.progress, p && between(p[1].va, -0.5, 0.5), p ? `${p[1].va > 0 ? "+" : ""}${p[1].va} of a grade in ${p[0]}${p[1].n < 20 ? `, from only ${p[1].n} students` : ""}` : "Not published");
+      add(FACTORS.alevel, w.alevel, a && between(a[1].aps, 25, 55), a ? `Average ${a[1].grade} in ${a[0]}` : "Not published");
+    }
+    add(FACTORS.gcse, w.gcse, g && Math.round(g[1].top), g ? `${g[1].top}% at 9 to 7 in ${g[0]}` : "Not in the ISC file");
+  } else add("Leavers' destinations", w.progress + w.alevel + w.gcse, x.leavers != null ? x.leavers * 10 : null, x.leavers != null ? `Your mark: ${x.leavers} out of 10` : "Not marked");
+  const t = home() && S.homes.travel[`${home().postcode}|${s.urn}`], mins = t && [t.transit?.min, t.walk].filter(n => n != null);
+  add(FACTORS.journey, w.journey, mins?.length ? between(Math.min(...mins), 75, 15) : null, mins?.length ? `${Math.min(...mins)} min from ${home().title}` : "No journey time yet");
+  add(FACTORS.fees, w.fees, x.fee ? between(yearly(x), 45000, 15000) : null, x.fee ? `${gbp(yearly(x))} a year` : "Not added");
+  add(FACTORS.visit, w.visit, x.visit != null ? x.visit * 10 : null, x.visit != null ? `${x.visit} out of 10` : "Not marked");
+  const known = parts.filter(p => p.points != null), have = known.reduce((n, p) => n + p.weight, 0), all = parts.reduce((n, p) => n + p.weight, 0);
+  const recent = new Set((x.press || []).filter(p => !p.year || p.year > new Date().getFullYear() - 3).map(p => p.name)).size, bonus = Math.round(w.press * Math.min(recent, 3) / 3);
+  const base = have ? known.reduce((n, p) => n + p.points * p.weight, 0) / have : 0, enough = known.length >= 3 && have >= all / 2;
+  return { parts, known: known.length, base: Math.round(base), bonus, recent, score: enough ? Math.min(100, Math.round(base + bonus)) : null };
+}
+const flagged = (s, x) => x.standards === "not" || s.ofsted?.standards === false || s.ofsted?.safe === false || s.ofsted?.concern;
+function scoreCell(s, x) {
+  if (!s.private || s.special) return "–";
+  const r = scoreOf(s, x);
+  return [h("button", { class: "linkish", onclick: () => scoreDialog(s, x) }, r.score != null ? h("b", { class: "big" }, r.score) : "Not enough yet"), h("div", { class: "soft small" }, `Based on ${r.known} of ${r.parts.length}`), flagged(s, x) && h("span", { class: "tag warn" }, "Failed inspection standards")];
+}
+function scoreDialog(s, x) {
+  const r = scoreOf(s, x);
+  openDialog(h("div", { class: "stack" }, h("h2", {}, s.name), h("p", {}, r.score != null ? ["Score ", h("b", {}, r.score), ` out of 100, based on ${r.known} of ${r.parts.length} factors.`] : "A score needs at least three factors, covering half of your weights."),
+    flagged(s, x) && h("p", { class: "note" }, "Its latest inspection found standards that were not met. The score does not take this into account, so read the report first."),
+    h("div", { class: "scroll" }, h("table", { class: "small" }, h("thead", {}, h("tr", {}, ["Factor", "What we know", "Weight", "Points"].map((t, i) => h("th", { class: i > 1 ? "right" : null }, t)))), h("tbody", {}, r.parts.map(p => h("tr", {}, h("td", {}, p.label), h("td", { class: p.points == null ? "soft" : null }, p.why), h("td", { class: "num right" }, p.weight), h("td", { class: "num right" }, p.points ?? "–"))),
+      h("tr", {}, h("td", {}, FACTORS.press), h("td", {}, r.recent ? `Featured in ${r.recent} in the last three years` : "None added"), h("td", { class: "num right" }, "Up to " + S.homes.weights.press), h("td", { class: "num right" }, "+" + r.bonus))))),
+    h("p", { class: "soft small" }, "Missing factors are left out, never counted as zero. Publications only ever add points. A school with fewer factors known has a less certain score."),
+    h("div", { class: "row" }, h("button", { class: "btn main", onclick: closeDialog }, "Close"), h("button", { class: "btn", onclick: () => { closeDialog(); schoolDialog(s.urn); } }, "Edit this school"))));
+}
+function weightsPanel() {
+  const w = { ...S.homes.weights }, save = () => act(() => api("POST", "settings", { weights: w }));
+  return h("details", { open: H.weightsOpen, ontoggle: e => { H.weightsOpen = e.target.open; } }, h("summary", {}, "What matters most to you"), h("div", { class: "stack", style: { "margin-top": "12px" } },
+    h("p", { class: "soft small" }, "These weights are shared by both of you and apply to private schools. Set anything to 0 to ignore it."),
+    h("div", { class: "weights" }, Object.entries(FACTORS).map(([k, t]) => { const n = h("b", { class: "num" }, w[k]); return h("label", {}, h("span", { class: "row between" }, k === "press" ? t + " (bonus)" : t, n), h("input", { type: "range", min: 0, max: 50, step: 5, value: w[k], oninput: e => { w[k] = +e.target.value; n.textContent = w[k]; }, onchange: save })); })),
+    h("p", { class: "soft small" }, "Full points: progress half a grade above similar students, A levels averaging 55 points, every GCSE at 9 to 7, a journey of 15 minutes or fees of £15,000 a year. No points: half a grade below, 25 points, no GCSEs at 9 to 7, 75 minutes or £45,000. For prep schools, your mark for leavers' destinations takes the place of exam results."),
+    h("div", {}, h("button", { class: "btn plain", onclick: () => act(() => api("POST", "settings", { weights: { progress: 25, alevel: 15, gcse: 15, journey: 15, fees: 10, visit: 10, press: 10 } }), "Weights reset") }, "Reset weights"))));
 }
 
 // ---- side by side
@@ -258,15 +348,18 @@ function shortlistCard() {
     !list.length ? h("p", { class: "soft" }, "Press the star beside a school to compare it here, with journey times from each place.")
       : h("div", { class: "scroll" }, h("table", { class: "compare" }, h("thead", {}, h("tr", {}, h("td", {}), list.map(x => h("th", { scope: "col" }, h("button", { class: "linkish key", style: { "--k": `var(--${kindOf(school(x.urn))})` }, onclick: () => schoolDialog(x.urn) }, x.title))))),
         h("tbody", {}, row("Status", (s, x) => select(STATUS, x.status, { "aria-label": "Status of " + s.name, onchange: e => act(() => api("POST", "school/" + x.id, { ...x, status: e.target.value })) })),
+          list.some(x => school(x.urn).private) && row("Your score", (s, x) => scoreCell(s, x), "Private schools only, out of 100, using the weights below"),
+          list.some(x => x.fee) && row("Fees a year", (s, x) => x.fee ? [h("b", {}, gbp(yearly(x))), h("div", { class: "soft small" }, `${gbp(termly(x))} a term${x.fee_vat === "none" ? ", no VAT" : ", with VAT"}${x.fee_for ? ". " + x.fee_for : ""}`)] : s.private ? "Not added" : "–"),
           row("Type", typeText), row("Ages", s => `${s.lo}–${s.hi}`), row("Pupils", s => [sexText(s), s.pupils && `, ${s.pupils.toLocaleString("en-GB")}`]), row("Faith", s => s.faith || "None listed"),
           row("Inspection", s => [ofstedShort(s) || (s.inspector === "ISI" ? "Inspected by ISI" : "None on record"), s.ofsted?.concern && h("div", {}, h("span", { class: "tag warn" }, s.ofsted.concern))]),
           list.some(x => school(x.urn).k2) && row("Year 6 tests", s => cell(s, "k2"), "Pupils meeting the expected standard in reading, writing and maths"),
-          list.some(x => school(x.urn).k4) && row("GCSE", s => cell(s, "k4"), "Pupils getting grade 5 or above in both English and maths"),
+          list.some(x => has(school(x.urn), "s")) && row("GCSE", s => cell(s, "k4"), "State schools: pupils getting grade 5 or above in both English and maths. Private schools: share of all GCSE and International GCSE grades at 9 to 7. The two cannot be compared"),
           list.some(x => school(x.urn).k5) && row("A level", s => cell(s, "k5"), "Average grade for each A level taken"),
           row("Free school meals", s => s.fsm != null ? s.fsm + "%" : "–", "Share of pupils who qualify, from the official register. State schools only"),
           S.homes.places.map(p => row(`From ${p.title}`, s => [trip(p, s.urn), h("div", { class: "soft small" }, miles(p, s).toFixed(1) + " miles in a straight line")], "Public transport on a school-day Tuesday, arriving by 8:30am")),
           row("Reports", s => h("div", { class: "stack", style: { gap: "2px" } }, h("span", {}, reportLink(s)), s.web && h("span", {}, link(s.web, "Website")))), list.some(x => x.notes) && row("Your notes", (s, x) => x.notes || "")))),
     list.length > 0 && S.homes.places.length > 0 && h("p", { class: "soft small" }, "Journey times are Transport for London's quickest public transport route on a Tuesday, arriving by 8:30am. Distances are straight lines, not a guarantee of a place."),
+    list.some(x => school(x.urn).private) && weightsPanel(),
     list.length > 0 && !S.homes.places.length && h("p", { class: "soft small" }, "Add a place above to see journey times."),
     out.length > 0 && h("details", {}, h("summary", {}, `Ruled out (${out.length})`), h("ul", { class: "list" }, out.map(x => h("li", {}, h("button", { class: "linkish grow", onclick: () => schoolDialog(x.urn) }, x.title), x.notes && h("span", { class: "soft small" }, x.notes))))),
     gone.length > 0 && h("div", {}, h("p", { class: "soft" }, "No longer in the official list, so they may have closed or changed:"), h("ul", { class: "list" }, gone.map(x => h("li", {}, h("span", { class: "grow" }, x.title), h("button", { class: "btn plain danger slim", onclick: () => act(() => api("DELETE", "school/" + x.id), "Removed") }, "Remove"))))));

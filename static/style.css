@@ -136,6 +136,8 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--hover); }
 .linkish { all: unset; cursor: pointer; font-weight: var(--mid); } .linkish:hover { text-decoration: underline; }
 .tag { font-size: 12px; font-weight: var(--mid); border-radius: 5px; padding: 1px 7px; background: var(--hover); color: var(--soft); white-space: nowrap; }
 .tag.good { background: color-mix(in srgb, var(--c6) 24%, transparent); color: var(--ink); }
+.weights { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 26px; } .weights input { width: 100%; padding: 0; accent-color: var(--link); }
+.pressrow { display: grid; grid-template-columns: 1.4fr 80px 1.4fr; gap: 8px; } .big { font-size: 20px; }
 .inline { all: unset; cursor: pointer; border-radius: 5px; padding: 2px 5px; margin-left: -5px; } .inline:hover { background: var(--hover); } .inline:focus-visible, .cross:focus-visible { outline: 2px solid var(--link); }
 .inline.tag { margin-left: 0; padding: 1px 7px; }
 .cross { all: unset; cursor: pointer; color: var(--soft); padding: 2px 6px; border-radius: 5px; } .cross:hover { color: var(--bad); background: var(--hover); }

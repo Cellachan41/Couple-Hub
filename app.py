@@ -28,6 +28,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import engine
+import isc
 import performance
 import schools
 import sources
@@ -38,6 +39,8 @@ HERE = Path(__file__).resolve().parent
 MAPS = "https://tiles.openfreemap.org"      # the only other site the screens may talk to
 RESTART = 42            # run.py starts the app again when it exits with this code
 STATUSES = ("considering", "booked", "visited", "applying", "out")
+WEIGHTS = {"progress": 25, "alevel": 15, "gcse": 15, "journey": 15, "fees": 10, "visit": 10, "press": 10}   # private school score
+PRESS = ("Sunday Times Parent Power", "Telegraph", "Good Schools Guide", "Tatler", "Talk Education", "Muddy Stilettos", "Other")
 MAX_BODY = 60_000_000
 METRICS = ("cet1", "leverage", "lcr", "nsfr")
 TYPES = {"bank", "society", "treasury", "mmf", "bond", "other"}
@@ -83,6 +86,13 @@ def day(v, name="Date", required=False):
     if not 2000 <= d.year <= 2100:
         raise Bad(f"Check the year in {name[0].lower() + name[1:]}: {d.year} does not look right")
     return d.isoformat()
+
+
+def web_link(v):
+    v = text(v, 500)
+    if v and not re.match(r"https?://[^\s]+$", v):
+        raise Bad("Links must start with http:// or https://")
+    return v
 
 
 def choice(v, allowed, default):
@@ -315,8 +325,13 @@ class App:
                 got, more = self.newest(schools.SEED), self.newest(performance.SEED)
                 for s in got["schools"]:
                     s.update(more["schools"].get(str(s["urn"]), {}))
+                for kind, years in self.store.get("isc", {}).items():
+                    for y, figures in years.items():
+                        for s in got["schools"]:
+                            if v := figures.get(str(s["urn"])):
+                                s.setdefault("isc", {}).setdefault(kind, {})[y] = v
                 self._performance = more
-                self._schools = {**got, "averages": more["averages"], "ofsted": more["ofsted"], "version": got["as_of"] + " " + more["as_of"]}
+                self._schools = {**got, "averages": more["averages"], "ofsted": more["ofsted"], "version": f"{got['as_of']} {more['as_of']} {self.store.get('isc_rev', 0)}"}
                 self._by_urn = {s["urn"]: s for s in got["schools"]}
             return self._schools
 
@@ -326,7 +341,8 @@ class App:
 
     def homes(self):
         return {"places": self.store.items("place"), "shortlist": self.store.items("school"), "travel": self.store.get("travel", {}),
-                "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state")}
+                "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state"),
+                "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": {**WEIGHTS, **self.settings().get("weights", {})}, "press": PRESS}
 
     def _pairs(self):
         """Every home and shortlisted school that has no journey time yet."""
@@ -357,6 +373,17 @@ class App:
     def start_journeys(self):
         if self._pairs():
             threading.Thread(target=self.find_journeys, daemon=True).start()
+
+    def load_isc(self, raw, filename):
+        kind, year, figures, missed = isc.parse(raw, filename, self.schools()["schools"])
+        with self.store.lock:
+            have = self.store.get("isc", {})
+            have.setdefault(kind, {})[year] = figures
+            self.store.set("isc", have)
+            self.store.set("isc_rev", self.store.get("isc_rev", 0) + 1)
+        with self.school_lock:
+            self._schools = None
+        return {"kind": kind, "year": year, "schools": len(figures), "missed": missed}
 
     def refresh_schools(self):
         if not self.listing.acquire(blocking=False):
@@ -427,7 +454,13 @@ class App:
                 raise Bad("That school is not in the list")
             if not item_id and any(x["urn"] == urn for x in self.store.items("school")):
                 raise Bad("That school is already on your shortlist")
-            v = {"title": self.school(urn)["name"], "urn": urn, "status": choice(d.get("status"), STATUSES, "considering"), "notes": text(d.get("notes"), 2000)}
+            v = {"title": self.school(urn)["name"], "urn": urn, "status": choice(d.get("status"), STATUSES, "considering"), "notes": text(d.get("notes"), 2000),
+                 "fee": number(d.get("fee"), 0, 100_000, "The fee"), "fee_vat": choice(d.get("fee_vat"), ("inc", "ex", "none"), "inc"), "fee_for": text(d.get("fee_for"), 60),
+                 "fee_url": web_link(d.get("fee_url")), "visit": number(d.get("visit"), 0, 10, "Your mark"), "leavers": number(d.get("leavers"), 0, 10, "The mark for leavers' destinations"),
+                 "standards": choice(d.get("standards"), ("", "met", "not"), ""), "press": []}
+            for m in (d.get("press") or [])[:3]:
+                if m.get("name"):
+                    v["press"].append({"name": choice(m["name"], PRESS, "Other"), "year": int(number(m.get("year"), 2015, 2100, "The year") or 0) or None, "url": web_link(m.get("url"))})
         elif kind == "event":
             v = {"title": text(d.get("title")), "date": day(d.get("date"), required=True), "time": text(d.get("time"), 5),
                  "who": choice(d.get("who"), ("a", "b", "both"), "both"), "notes": text(d.get("notes"), 1000),
@@ -502,6 +535,8 @@ class App:
                 s[k] = text(d[k], 30) or DEFAULTS[k]
         if "pot" in d:
             s["pot"] = number(d["pot"], name="Total", blank=0)
+        if isinstance(d.get("weights"), dict):
+            s["weights"] = {k: int(number(d["weights"].get(k, w), 0, 100, "The weight", w)) for k, w in WEIGHTS.items()}
         if "every_days" in d:
             s["every_days"] = choice(d["every_days"], (0, 1, 7, 30), 7)
         if set(d) & {"sharing", "pin", "repo", "branch"}:
@@ -615,7 +650,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_BODY or (n > 1_000_000 and urlsplit(self.path).path != "/api/update/upload"):
+        if n > MAX_BODY or (n > 1_000_000 and urlsplit(self.path).path not in ("/api/update/upload", "/api/private-results")):
             self.close_connection = True
             raise Bad("That is too large")
         return self.rfile.read(n)
@@ -646,6 +681,8 @@ class Handler(BaseHTTPRequestHandler):
                                  [("Content-Disposition", 'attachment; filename="couple-hub.ics"')])
             if path == "/api/update/upload":
                 return self.send(200, self.update(lambda: raw))
+            if path == "/api/private-results" and method == "POST":
+                return self.send(200, self.app.load_isc(raw, text(self.headers.get("X-File-Name"), 200)))
             data = json.loads(raw) if raw else {}
             if not isinstance(data, dict):
                 raise Bad("Unexpected request")

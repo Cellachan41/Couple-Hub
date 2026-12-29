@@ -35,6 +35,7 @@ You can also install from a zip file. Each update has to pass a self-test first,
 | London schools | [Get Information About Schools](https://get-information-schools.service.gov.uk/), Open Government Licence |
 | Exam results | Department for Education, [Explore Education Statistics](https://explore-education-statistics.service.gov.uk/), Open Government Licence |
 | Inspections | [Ofsted](https://www.gov.uk/government/organisations/ofsted) management information, Open Government Licence |
+| Private school results | Independent Schools Council spreadsheets, loaded by you. Personal use only, so never add them here |
 | Postcode locations | [postcodes.io](https://postcodes.io/) |
 | Journey times | Transport for London journey planner. Powered by TfL Open Data |
 | Map | [MapLibre](https://maplibre.org/) (BSD licence, in `static/vendor`), [OpenFreeMap](https://openfreemap.org/), © OpenMapTiles, data from OpenStreetMap |
