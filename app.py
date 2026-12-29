@@ -43,7 +43,7 @@ MAPS = "https://tiles.openfreemap.org"      # the only other site the screens ma
 RESTART = 42            # run.py starts the app again when it exits with this code
 STATUSES = ("considering", "booked", "visited", "applying", "out")
 # School ratings: how much each published factor counts, then the couple's own marks. Fees and journeys are shown but never rated.
-WEIGHTS = {"progress": 30, "alevel": 20, "gcse": 20, "primary": 40, "inspection": 20, "visit": 25, "press": 10}
+WEIGHTS = {"progress": 30, "alevel": 20, "gcse": 20, "primary": 40, "inspection": 40, "visit": 25, "press": 10}
 PRESS = ("Sunday Times Parent Power", "Telegraph", "Good Schools Guide", "Tatler", "Talk Education", "Muddy Stilettos", "Other")
 MAX_BODY = 60_000_000
 METRICS = ("cet1", "leverage", "lcr", "nsfr")
@@ -336,9 +336,10 @@ class App:
                         for s in got["schools"]:
                             if v := figures.get(str(s["urn"])):
                                 s.setdefault("isc", {}).setdefault(kind, {})[y] = v
+                performance.add_last_grades(got["schools"])
                 ratings.add(got["schools"])
                 self._performance = more
-                self._schools = {**got, "averages": more["averages"], "ofsted": more["ofsted"], "version": f"{got['as_of']} {more['as_of']} {self.store.get('isc_rev', 0)}"}
+                self._schools = {**got, "averages": more["averages"], "ofsted": more["ofsted"], "version": f"{updater.version()} {got['as_of']} {more['as_of']} {self.store.get('isc_rev', 0)}"}
                 self._by_urn = {s["urn"]: s for s in got["schools"]}
             return self._schools
 
@@ -349,7 +350,7 @@ class App:
     def homes(self):
         return {"places": self.store.items("place"), "shortlist": self.store.items("school"), "travel": self.store.get("travel", {}),
                 "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state"),
-                "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": {k: self.settings().get("weights", {}).get(k, w) for k, w in WEIGHTS.items()}, "weights_start": WEIGHTS, "press": PRESS,
+                "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": self.weights(), "weights_start": WEIGHTS, "press": PRESS,
                 "fees": {k: f for k, f in self.store.get("fees", {}).items() if f.get("v") == fees.READER}, "reports": self.store.items("report")}
 
     def _pairs(self):
@@ -596,6 +597,13 @@ class App:
         self.store.set_fact(bank_id, "metrics", got, True)
         return got
 
+    def weights(self):
+        """The couple's weights. Ofsted started at 20 before version 1.10, so a saved 20 from then moves to the new start."""
+        mine = self.settings().get("weights", {})
+        if "since" not in mine and mine.get("inspection") == 20:
+            mine = {**mine, "inspection": WEIGHTS["inspection"]}
+        return {k: mine.get(k, w) for k, w in WEIGHTS.items()}
+
     def save_settings(self, d, local):
         s = self.settings()
         for k in ("name_a", "name_b"):
@@ -604,7 +612,7 @@ class App:
         if "pot" in d:
             s["pot"] = number(d["pot"], name="Total", blank=0)
         if isinstance(d.get("weights"), dict):
-            s["weights"] = {k: int(number(d["weights"].get(k, w), 0, 100, "The weight", w)) for k, w in WEIGHTS.items()}
+            s["weights"] = {k: int(number(d["weights"].get(k, w), 0, 100, "The weight", w)) for k, w in WEIGHTS.items()} | {"since": "1.10"}
         if "every_days" in d:
             s["every_days"] = choice(d["every_days"], (0, 1, 7, 30), 7)
         if set(d) & {"sharing", "pin", "repo", "branch"}:

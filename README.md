@@ -54,6 +54,7 @@ The 1 to 10 ratings are this app's own arithmetic, explained on the Banks page. 
 |---|---|
 | `engine.py` | Scoring and FSCS sums, with every weight and limit at the top |
 | `performance.py`, `performance.json` | Exam results and Ofsted inspections |
+| `grades.json` | The last overall Ofsted grades, from August 2024 |
 | `schools.py`, `schools.json` | School list, postcodes and journey times |
 | `ratings.py` | School ratings from 1 to 10 |
 | `isc.py`, `fees.py` | Private school results files, and fees from school websites |

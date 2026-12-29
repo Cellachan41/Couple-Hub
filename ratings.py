@@ -60,12 +60,15 @@ def inspection(s):
     visit = o.get("visit") or {}
     if not marks and (kept := re.search(r"remains (Good|Outstanding)", visit.get("outcome", ""))):    # an ungraded visit that confirmed the grade
         marks, when = [GRADES[kept[1]]], visit.get("when", "")
-    if not marks:
+    if not marks and (last := o.get("last")):                   # an ungraded visit that said nothing about the grade
+        mark, why = GRADES[last["grade"]], f"Graded {last['grade']} in {last['when'][:4]}, before a visit that gave no new grade"
+    elif not marks:
         return None
-    mark = sum(marks) / len(marks)
+    else:
+        mark, why = sum(marks) / len(marks), "Ofsted grades from " + when[:4]
     if o.get("concern") or o.get("safe") is False or o.get("standards") is False:
         mark = min(mark, 2)
-    return round(mark, 1), "Ofsted grades from " + when[:4]
+    return round(mark, 1), why
 
 
 def _span(years):

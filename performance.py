@@ -13,6 +13,7 @@ from pathlib import Path
 import sources
 
 SEED = Path(__file__).with_name("performance.json")
+GRADES = Path(__file__).with_name("grades.json")      # overall grades held in August 2024, just before Ofsted stopped giving them
 EES = "https://explore-education-statistics.service.gov.uk/"
 GOV = "https://www.gov.uk/api/content/government/statistical-data-sets/"
 RESULTS = {     # stage: publication, school-level file, averages file
@@ -188,6 +189,15 @@ def inspections(raw, match, out):
     for r in rows(raw):
         if (s := match.urn.get(r["URN"])) and (got := inspection(r)):
             out.setdefault(str(s["urn"]), {})["ofsted"] = got
+
+
+def add_last_grades(schools):
+    """Where the current file has only an ungraded visit, which often says no more than "Standards maintained", adds the grade held before it."""
+    last = json.loads(GRADES.read_text(encoding="utf-8"))["schools"]
+    for s in schools:
+        o, got = s.get("ofsted"), last.get(str(s["urn"]))
+        if o and got and not o.get("card") and not o.get("old"):
+            o["last"] = {"grade": got[0], "when": got[1]}
 
 
 # ---- finding and fetching the files -------------------------------------------

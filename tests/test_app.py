@@ -280,6 +280,12 @@ class Ratings(unittest.TestCase):
         self.assertIn("47.5 points", made[100]["parts"][1]["why"])                                     # (40 + (50 and 60 by entries)) / 2
         self.assertEqual((mark(made[101]), "parts" in made[102]), ({"primary": None, "inspection": 6.5}, False))
 
+    def test_grade_before_an_ungraded_visit(self):
+        ark = {"urn": 139830, "ofsted": {"visit": {"when": "2025-03-12", "outcome": "Improved significantly"}}}
+        newer = {"urn": 139830, "ofsted": {"when": "2026-01-01", "card": {"Achievement": "Strong standard"}}}
+        performance.add_last_grades([ark, newer, {"urn": 139830}])
+        self.assertEqual((ratings.inspection(ark)[0], ratings.inspection(newer)[0], "last" in newer["ofsted"]), (6.5, 8.5, False))
+
 
 class Fees(unittest.TestCase):
     def test_pages(self):
@@ -501,6 +507,7 @@ class Server(unittest.TestCase):
         got = json.loads(self.call("GET", "/api/state")[1])["homes"]
         self.assertEqual((got["shortlist"][0]["fee"], got["shortlist"][0]["press"]), (8000, [{"name": "Tatler", "year": 2026, "url": ""}]))
         self.assertEqual((got["weights"]["visit"], got["weights"]["gcse"], bool({"fees", "journey"} & set(got["weights"]))), (40, 20, False))
+        self.assertEqual(got["weights"]["inspection"], 40)
         self.assertEqual(got["travel"][f"N1 9GU|{urn}"]["transit"]["min"], 20)
         self.assertEqual(got["shortlist"][0]["status"], "considering")
         self.assertEqual(self.call("POST", f"/api/place/{place}", {"postcode": "n19gu", "title": "Renamed"})[0], 200)   # no lookup needed

@@ -291,11 +291,12 @@ function ofstedFine(s) {
   const o = s.ofsted;
   if (!o || o.concern || o.safe === false || o.standards === false) return false;
   if (o.visit && !(/^(School remains|Standards maintained|Improved)/.test(o.visit.outcome) && !/Concerns/.test(o.visit.outcome))) return false;
-  return !!(o.card || o.old || o.visit) && !Object.values({ ...o.card, ...o.old }).some(g => LOW.includes(g));
+  return !!(o.card || o.old || o.visit) && ![...Object.values({ ...o.card, ...o.old }), o.last?.grade].some(g => LOW.includes(g));
 }
 function ofstedShort(s) {
   const o = s.ofsted;
   if (!o) return "";
+  if (o.visit && o.last && !/remains/.test(o.visit.outcome)) return `Ofsted: ${o.last.grade} (${o.last.when.slice(0, 4)}), ${o.visit.outcome.toLowerCase()} in ${o.visit.when.slice(0, 4)}`;
   if (o.visit) return `Ofsted ${o.visit.when.slice(0, 4)}: ${o.visit.outcome.replace("School remains", "remains")}`;
   if (o.old) return `Ofsted ${o.when.slice(0, 4)}: ${o.old.Overall || (o.old["Quality of education"] ? o.old["Quality of education"] + " for quality of education" : "see report")}`;
   if (!o.card) return "";
@@ -309,6 +310,7 @@ function ofstedBlock(s) {
   const grades = Object.entries(o.card || o.old || {});
   return h("div", { class: "stack tight" }, title, o.concern && h("p", { class: "note" }, o.concern), o.safe === false && h("p", { class: "note" }, "Safeguarding standards were not met."), o.standards === false && h("p", { class: "note" }, "Did not meet all the independent school standards at its latest standard inspection."),
     o.visit && h("p", {}, `${nice(o.visit.when)}: ${o.visit.outcome}. This visit gave no new grades.`),
+    o.last && h("p", {}, `Last overall grade: ${o.last.grade}, from ${nice(o.last.when)}.`),
     grades.length > 0 && [h("p", { class: "soft small" }, `Graded on ${nice(o.when)}${o.card ? "" : ", under Ofsted's earlier system"}`), h("table", { class: "small" }, h("tbody", {}, grades.map(([k, g]) => h("tr", {}, h("td", { class: "soft" }, k), h("td", {}, h("span", { class: "tag " + (LOW.includes(g) ? "warn" : TOP.includes(g) ? "good" : "") }, g))))))],
     (o.earlier || o.visit?.earlier) && h("p", { class: "soft small" }, "This inspection was of the school that this one replaced."));
 }
@@ -417,7 +419,7 @@ function ratingTable(s, x) {
     : !r.parts.length ? h("p", { class: "soft small" }, "No official results are published for this school.")
       : h("table", { class: "small" }, h("tbody", {}, r.parts.map(p => h("tr", {}, h("td", {}, FACTORS[p.k], h("div", { class: "soft small" }, p.why)), h("td", { class: "soft num right" }, "Weight " + S.homes.weights[p.k]), h("td", { class: "right" }, p.mark != null ? chip(p.mark) : "–"))),
         mine != null && h("tr", {}, h("td", {}, h("b", {}, "With your own marks")), h("td", {}), h("td", { class: "right" }, chip(mine))))),
-    h("p", { class: "soft small" }, r.score == null && !s.special && r.parts.length ? "There is too little published for a fair rating. " : "", "Each mark is the school's place among London schools: 5.5 is the middle and 9 beats about nine in ten. Missing results are left out.")];
+    h("p", { class: "soft small" }, r.score == null && !s.special && r.parts.length ? "There is too little published for a fair rating. " : "", "Each mark is the school's place among London schools: 5.5 is the middle and 9 beats about nine in ten. Missing results are left out. Ofsted grades are marked on a fixed scale instead: Outstanding is 9.5 and Good is 6.5.")];
 }
 function weightsPanel() {
   const w = { ...S.homes.weights }, save = () => act(() => api("POST", "settings", { weights: w }));
