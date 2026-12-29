@@ -591,7 +591,7 @@ function todoDialog(t) {
 }
 
 // ---- appearance (kept on this device by theme.js; colours and font lists are in style.css)
-const THEMES = [["auto", "Match my device", "Light by day, dark by night if your device does that"], ["light", "Light", "Cool grey and navy"], ["sage", "Sage", "Soft green"], ["blush", "Blush", "Warm pink and berry"],
+const THEMES = [["auto", "Match my device", "Light by day, dark by night if your device does that"], ["light", "Light", "Cool grey and navy"], ["paper", "Paper", "Bright white, black text"], ["sky", "Sky", "Pale blue and white"], ["cream", "Cream", "Warm ivory and brown"], ["lavender", "Lavender", "Pale lilac and violet"], ["sage", "Sage", "Soft green"], ["blush", "Blush", "Warm pink and berry"],
   ["dark", "Dark", "Charcoal and pale blue"], ["pine", "Pine", "Deep green"], ["plum", "Plum", "Deep purple"]];
 const FONTS = [["standard", "Standard", "Clean and neutral"], ["friendly", "Friendly", "Softer, rounder letters"], ["classic", "Classic", "Like a printed book"], ["elegant", "Elegant", "Lighter, with more flourish"], ["clear", "Clear", "Wide letters, easy to read"]];
 function appearance() {
@@ -627,6 +627,13 @@ function settings() {
       h("form", { class: "row", onsubmit: e => { e.preventDefault(); const pin = e.target.pin.value; act(() => api("POST", "settings", { pin }), "PIN saved"); } }, h("input", { type: "password", name: "pin", autocomplete: "new-password", "aria-label": "PIN", placeholder: S.has_pin ? "New PIN" : "Choose a PIN (6+ characters)", minlength: 6, required: true, style: { width: "250px" } }), h("button", { class: "btn" }, S.has_pin ? "Change PIN" : "Set PIN")),
       h("label", { class: "check" }, h("input", { type: "checkbox", checked: s.sharing, onchange: async e => { const on = e.target.checked; const x = await act(() => api("POST", "settings", { sharing: on })); if (x?.restarting) waitForRestart(on ? "Sharing is on" : "Sharing is off"); } }), "Share on this network"),
       s.sharing && h("div", {}, h("p", {}, "On the other device, open:"), S.addresses.map(x => h("p", {}, h("b", {}, x))), h("p", { class: "soft small" }, "If it does not load: in Windows, open Settings > Network & internet, choose your home network and set it to Private. Then allow Python on private networks in Windows Firewall."))]),
+    S.local && h("section", { class: "card stack" }, h("h2", {}, "Move to another computer"),
+      h("p", { class: "soft" }, "A transfer file holds everything: accounts, calendar, to-dos, shortlist, reports and the private school results you loaded. Install Couple Hub on the other computer, then load the file there. The two copies do not stay in step afterwards."),
+      h("div", { class: "row" }, h("a", { class: "btn", href: "/api/transfer", download: "" }, "Save a transfer file"), h("label", { class: "btn", tabindex: 0 }, "Load a transfer file", h("input", { type: "file", accept: ".couplehub", hidden: true, onchange: async e => {
+        const f = e.target.files[0]; e.target.value = "";
+        if (!f || !confirm("Replace everything in this copy with the transfer file? A backup of what is here now is kept in the data folder.")) return;
+        try { const r = await fetch("/api/transfer", { method: "POST", body: f }), d = await r.json(); if (!r.ok) throw new Error(d.error); toast("Loaded. Restarting…"); waitForRestart("Everything has been loaded", true); } catch (x) { toast(x.message); } } }))),
+      h("p", { class: "soft small" }, "The file is not locked and includes your account balances, so keep it somewhere private, such as your own cloud storage or a USB stick. Never put it on GitHub.")),
     S.local && S.windows && h("section", { class: "card stack" }, h("h2", {}, "Desktop shortcut"), h("p", { class: "soft" }, "Start Couple Hub by double-clicking its logo on your desktop. If you move the app's folder, add the shortcut again."),
       h("div", {}, h("button", { class: "btn", onclick: async e => { const b = e.currentTarget; b.disabled = true; await act(() => api("POST", "shortcut", {}), "Added to your desktop"); b.disabled = false; } }, "Add to desktop"))),
     h("section", { class: "card stack" }, h("h2", {}, "Updates"), h("p", {}, `You have version ${S.version}.`), !S.local ? only : [

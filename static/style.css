@@ -1,5 +1,5 @@
 /* Themes. theme.js puts the chosen one on <html> as data-look; the previews on the Appearance page use the same attribute. */
-:root, [data-look=light], [data-look=sage], [data-look=blush] {
+:root, [data-look=light], [data-look=sage], [data-look=blush], [data-look=paper], [data-look=sky], [data-look=cream], [data-look=lavender] {
   color-scheme: light;
   --page: #f2f4f6; --card: #ffffff; --ink: #18222c; --soft: #5a6672; --line: #dde2e7; --hover: #eef2f5;
   --brand: #1c3448; --on-brand: #ffffff; --link: #1b5fb4; --field: #ffffff; --edge: #8a96a2;
@@ -15,6 +15,22 @@
 [data-look=blush] {
   --page: #f9eaee; --ink: #33191f; --soft: #775560; --line: #eed5dc; --hover: #fbf0f3;
   --brand: #9c2f55; --link: #a32a57; --edge: #ab858f;
+}
+[data-look=paper] {
+  --page: #ffffff; --card: #ffffff; --ink: #111418; --soft: #565d65; --line: #e1e4e7; --hover: #f4f5f6;
+  --brand: #22272e; --link: #1a56c4; --edge: #8b9199;
+}
+[data-look=sky] {
+  --page: #e8f3fc; --ink: #12273a; --soft: #4d6479; --line: #cfe1f0; --hover: #eef6fd;
+  --brand: #1d5f96; --link: #14609f; --edge: #7b93a8;
+}
+[data-look=cream] {
+  --page: #faf4e6; --card: #fffdf7; --ink: #2d2417; --soft: #6b5d47; --line: #eadfc8; --hover: #f8f1e1; --field: #fffdf7;
+  --brand: #7a5321; --link: #875213; --edge: #a0906f;
+}
+[data-look=lavender] {
+  --page: #f2eefb; --ink: #241c38; --soft: #61567a; --line: #e0d8f1; --hover: #f6f2fd;
+  --brand: #5b42a0; --link: #5d3fb0; --edge: #9186ab;
 }
 [data-look=dark], [data-look=pine], [data-look=plum] {
   color-scheme: dark;
@@ -259,4 +275,15 @@ details summary { cursor: pointer; font-weight: var(--mid); }
   .holdings td.tools { grid-column: 1 / -1; display: flex; } .holdings .tools .btn { margin: 0; }
   .holdings td:nth-child(5)::before { content: "Protected"; } .holdings td:nth-child(6)::before { content: "Not protected"; }
   .holdings td:nth-child(7)::before { content: "Bank"; } .holdings td:nth-child(8)::before { content: "Your money"; }
+}
+/* Schools: rating chips in lists, the top schools table and saved reports */
+.titled { display: flex; gap: 10px; align-items: center; } .titled .score, .rated .score { flex: none; } .rated { align-self: start; min-width: 44px; } .top td { vertical-align: middle; } .top td:first-child { width: 34px; }
+.legend .seg { font-size: 13px; } .legend .seg::before, .legend .seg button::before { content: none; } .wrap { white-space: normal; display: inline-block; margin-top: 3px; }
+.report td, .report th { vertical-align: top; white-space: normal; text-align: left; } .report td { overflow-wrap: anywhere; } .report:not(.wide) td:first-child { width: 32%; } .report.wide td, .report.wide th { min-width: 120px; overflow-wrap: normal; }
+dialog:has(.wide) { width: min(1040px, calc(100vw - 24px)); }
+@media print {
+  dialog::backdrop { display: none; }
+  body:has(dialog[open] .printable) > :not(dialog) { display: none !important; } body:has(dialog[open] .printable) { background: #fff; }
+  dialog:has(.printable) { position: static; width: auto; max-width: none; max-height: none; overflow: visible; border: 0; padding: 0; margin: 0; color: #000; background: #fff; }
+  dialog:has(.printable) .soft { color: #444; } .noprint { display: none !important; } .printable .scroll { overflow: visible; } .report tr { break-inside: avoid; } .report.wide td, .report.wide th { min-width: 0; }
 }

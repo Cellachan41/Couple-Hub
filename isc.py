@@ -11,6 +11,8 @@ import zipfile
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 A_LEVEL = "Alevel_inc_Applied_and_International_Alevel_Total_"
 GCSE = "Combined_Full_and_Short_Courses_Total_"
+POINTS = {"Astar": 60, "A": 50, "B": 40, "C": 30, "D": 20, "E": 10}      # the scale the government's tables use
+IB = {7: 60, 6: 50, 5: 30, 4: 20, 3: 10}     # higher level grades as A-level points, matched through the UCAS tariff
 
 
 def _part(z, name):
@@ -52,6 +54,7 @@ def _name(v, drop=()):
 
 def match(row, schools):
     """The one private school with this name in the right place, or None."""
+    row = {**row, "Name": re.sub(r"\s*\(.*?\)", "", row["Name"])}
     county, town = row.get("County", ""), row.get("Town", "").strip().lower()
     def placed(s):
         return county == "Greater London" or (len(town) > 3 and (town in s.get("address", "").lower() or town in s["borough"].lower()))
@@ -78,10 +81,10 @@ def parse(raw, filename, schools):
         raise ValueError("Keep the file's original name, because the year is taken from it")
     rows = sheet(raw)
     heads = {k for r in rows[:5] for k in r}
-    kind = "alevel" if A_LEVEL + "Entries" in heads else "gcse" if "Percentage_of_Entries_AStar_to_A_or_9_To_7" in heads else None
+    kind = "ib" if "IB_Higher_Total_Entries" in heads else "alevel" if A_LEVEL + "Entries" in heads else "gcse" if "Percentage_of_Entries_AStar_to_A_or_9_To_7" in heads else None
     if not kind or "Name" not in heads:
-        raise ValueError("This is not one of the ISC's GCSE or A-level spreadsheets")
-    if "boys-and-girls" not in filename.lower():
+        raise ValueError("This is not one of the ISC's GCSE, A-level or IB spreadsheets")
+    if ("boys" in filename.lower()) != ("girls" in filename.lower()):
         raise ValueError("Use the file that covers boys and girls together")
     private = [s for s in schools if s.get("private")]
     out, missed = {}, []
@@ -89,11 +92,16 @@ def parse(raw, filename, schools):
         if kind == "gcse":
             pupils = _n(r, GCSE + "Candidates")
             entries = _n(r, GCSE + "AStarToG_Entries") + _n(r, GCSE + "9To1_Entries")
-            v = {"top": round(_n(r, "Percentage_of_Entries_AStar_to_A_or_9_To_7"), 1), "each": round(entries / pupils, 1) if pupils else None, "n": int(pupils)}
+            v = {"top": round(_n(r, "Percentage_of_Entries_AStar_to_A_or_9_To_7"), 1), "pts": round(_n(r, "Points_per_Entry_Total"), 2) or None, "each": round(entries / pupils, 1) if pupils else None, "n": int(pupils)}
+        elif kind == "ib":
+            entries, pupils = _n(r, "IB_Higher_Total_Entries"), _n(r, "Candidates_who_took_IB_exams_Total")
+            points = sum(_n(r, f"IB_Higher_Total_{g}") * p for g, p in IB.items())
+            v = {"avg": round(_n(r, "International_Baccalaureate_Diploma_Average_Points"), 1) or None, "aps": round(points / entries, 1), "entries": int(entries), "n": int(pupils)} if entries else {}
         else:
             entries, pupils = _n(r, A_LEVEL + "Entries"), _n(r, "Candidates_who_took_Alevel_inc_Applied_and_International_Alevel_exams_Total")
             top = _n(r, A_LEVEL + "Astar") + _n(r, A_LEVEL + "A")
-            v = {"top": round(100 * top / entries, 1), "ab": round(100 * (top + _n(r, A_LEVEL + "B")) / entries, 1), "n": int(pupils)} if entries else {}
+            points = sum(_n(r, A_LEVEL + g) * p for g, p in POINTS.items())
+            v = {"aps": round(points / entries, 1), "entries": int(entries), "top": round(100 * top / entries, 1), "ab": round(100 * (top + _n(r, A_LEVEL + "B")) / entries, 1), "n": int(pupils)} if entries else {}
         if not entries or not r.get("Name"):
             continue
         s = match(r, private)

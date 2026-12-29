@@ -28,8 +28,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import engine
+import fees
 import isc
 import performance
+import ratings
 import schools
 import shortcut
 import sources
@@ -40,7 +42,8 @@ HERE = Path(__file__).resolve().parent
 MAPS = "https://tiles.openfreemap.org"      # the only other site the screens may talk to
 RESTART = 42            # run.py starts the app again when it exits with this code
 STATUSES = ("considering", "booked", "visited", "applying", "out")
-WEIGHTS = {"progress": 35, "alevel": 20, "gcse": 20, "visit": 25, "press": 10}   # private school score; fees and journeys are shown but never scored
+# School ratings: how much each published factor counts, then the couple's own marks. Fees and journeys are shown but never rated.
+WEIGHTS = {"progress": 30, "alevel": 20, "gcse": 20, "primary": 40, "inspection": 20, "visit": 25, "press": 10}
 PRESS = ("Sunday Times Parent Power", "Telegraph", "Good Schools Guide", "Tatler", "Talk Education", "Muddy Stilettos", "Other")
 MAX_BODY = 60_000_000
 METRICS = ("cet1", "leverage", "lcr", "nsfr")
@@ -332,6 +335,7 @@ class App:
                         for s in got["schools"]:
                             if v := figures.get(str(s["urn"])):
                                 s.setdefault("isc", {}).setdefault(kind, {})[y] = v
+                ratings.add(got["schools"])
                 self._performance = more
                 self._schools = {**got, "averages": more["averages"], "ofsted": more["ofsted"], "version": f"{got['as_of']} {more['as_of']} {self.store.get('isc_rev', 0)}"}
                 self._by_urn = {s["urn"]: s for s in got["schools"]}
@@ -344,7 +348,8 @@ class App:
     def homes(self):
         return {"places": self.store.items("place"), "shortlist": self.store.items("school"), "travel": self.store.get("travel", {}),
                 "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state"),
-                "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": {k: self.settings().get("weights", {}).get(k, w) for k, w in WEIGHTS.items()}, "weights_start": WEIGHTS, "press": PRESS}
+                "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": {k: self.settings().get("weights", {}).get(k, w) for k, w in WEIGHTS.items()}, "weights_start": WEIGHTS, "press": PRESS,
+                "fees": self.store.get("fees", {}), "reports": self.store.items("report")}
 
     def _pairs(self):
         """Every home and shortlisted school that has no journey time yet."""
@@ -375,6 +380,37 @@ class App:
     def start_journeys(self):
         if self._pairs():
             threading.Thread(target=self.find_journeys, daemon=True).start()
+
+    def find_fees(self, urn, again=False):
+        """Reads a private school's fees page, at most once a month unless asked."""
+        s, key = self.school(urn), str(urn)
+        if not s or not s.get("private") or not s.get("web"):
+            return None
+        old = self.store.get("fees", {}).get(key)
+        if old and not again and (date.today() - date.fromisoformat(old["at"])).days < (30 if "lo" in old else 7):
+            return old
+        got = fees.find(s["web"])
+        with self.store.lock:
+            have = self.store.get("fees", {})
+            if "lo" in got or "lo" not in (old or {}):       # a page that fails today does not wipe out good figures
+                have[key] = got
+                self.store.set("fees", have)
+        return have[key]
+
+    def add_places(self, words):
+        """One or more postcodes or area names, separated by commas."""
+        names = [text(x, 60) for x in str(words or "").split(",") if x.strip()][:10]
+        if not names:
+            raise Bad("Enter a postcode or an area, such as Chiswick")
+        ids, missed = [], []
+        for n in names:
+            try:
+                ids.append(self.save("place", {"postcode": n}))
+            except ValueError as e:
+                missed.append(str(e))
+        if not ids:
+            raise Bad(" ".join(missed))
+        return {"ids": ids, "missed": missed}
 
     def load_isc(self, raw, filename):
         kind, year, figures, missed = isc.parse(raw, filename, self.schools()["schools"])
@@ -446,10 +482,10 @@ class App:
                 raise Bad("Choose a date for the deadline")
         elif kind == "place":
             old = next((x for x in self.store.items("place") if x["id"] == item_id), {})
-            code = text(d.get("postcode"), 10)
+            code = text(d.get("postcode"), 60)
             same = old and re.sub(r"\s", "", code).upper() == old["postcode"].replace(" ", "")
-            where = {k: old[k] for k in ("postcode", "lat", "lon", "area")} if same else schools.find_postcode(code)
-            v = {**where, "title": text(d.get("title"), 60) or where["postcode"], "notes": text(d.get("notes"), 1000)}
+            where = {k: old[k] for k in ("postcode", "lat", "lon", "area", "codes") if k in old} if same else schools.find_place(code)
+            v = {**{k: x for k, x in where.items() if k != "name"}, "title": text(d.get("title"), 60) or where.get("name") or where["postcode"], "notes": text(d.get("notes"), 1000)}
         elif kind == "school":
             urn = int(d.get("urn") or 0)
             if not self.school(urn):
@@ -463,6 +499,13 @@ class App:
             for m in (d.get("press") or [])[:3]:
                 if m.get("name"):
                     v["press"].append({"name": choice(m["name"], PRESS, "Other"), "year": int(number(m.get("year"), 2015, 2100, "The year") or 0) or None, "url": web_link(m.get("url"))})
+        elif kind == "report":
+            v = {"title": text(d.get("title"), 120), "at": datetime.now().isoformat(timespec="minutes"), "urns": [int(u) for u in (d.get("urns") or [])[:30]], "sections": []}
+            for s in (d.get("sections") or [])[:20]:
+                v["sections"].append({"title": text(s.get("title"), 80), "head": [text(x, 120) for x in (s.get("head") or [])[:31]],
+                                      "rows": [[text(x, 2000) for x in r[:31]] for r in (s.get("rows") or [])[:60]]})
+            if not v["sections"]:
+                raise Bad("There is nothing to save")
         elif kind == "event":
             v = {"title": text(d.get("title")), "date": day(d.get("date"), required=True), "time": text(d.get("time"), 5),
                  "who": choice(d.get("who"), ("a", "b", "both"), "both"), "notes": text(d.get("notes"), 1000),
@@ -476,6 +519,8 @@ class App:
         item_id = self.store.save_item(kind, v, item_id)
         if kind in ("place", "school"):
             self.start_journeys()
+        if kind == "school":
+            threading.Thread(target=self.find_fees, args=(v["urn"],), daemon=True).start()
         return item_id
 
     def add_bank(self, d):
@@ -652,7 +697,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_BODY or (n > 1_000_000 and urlsplit(self.path).path not in ("/api/update/upload", "/api/private-results")):
+        if n > MAX_BODY or (n > 1_000_000 and urlsplit(self.path).path not in ("/api/update/upload", "/api/private-results", "/api/transfer")):
             self.close_connection = True
             raise Bad("That is too large")
         return self.rfile.read(n)
@@ -685,6 +730,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, self.update(lambda: raw))
             if path == "/api/private-results" and method == "POST":
                 return self.send(200, self.app.load_isc(raw, text(self.headers.get("X-File-Name"), 200)))
+            if path == "/api/transfer":
+                if not self.is_local():
+                    raise Bad("Do this on the computer that runs the app")
+                if method == "GET":
+                    return self.send(200, self.app.store.pack(), "application/octet-stream",
+                                     [("Content-Disposition", f'attachment; filename="Couple Hub {date.today().isoformat()}.couplehub"')])
+                if method == "POST":
+                    self.app.store.unpack(raw)
+                    threading.Timer(1, self.app.restart.set).start()
+                    return self.send(200, {"ok": True})
             data = json.loads(raw) if raw else {}
             if not isinstance(data, dict):
                 raise Bad("Unexpected request")
@@ -742,7 +797,11 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and head == "journeys":
             app.start_journeys()
             return {"ok": True}
-        if head in ("holding", "todo", "event", "place", "school"):
+        if method == "POST" and head == "places":
+            return app.add_places(d.get("places"))
+        if method == "POST" and head == "fees":
+            return {"fees": app.find_fees(int(d.get("urn") or 0), bool(d.get("again")))}
+        if head in ("holding", "todo", "event", "place", "school", "report"):
             item = int(rest[0]) if rest else None
             if method == "DELETE" and item:
                 app.store.delete_item(head, item)

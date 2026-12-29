@@ -16,10 +16,12 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app as web  # noqa: E402
 import engine  # noqa: E402
+import fees  # noqa: E402
 import isc  # noqa: E402
 import shortcut  # noqa: E402
 import performance  # noqa: E402
 import pillar3  # noqa: E402
+import ratings  # noqa: E402
 import schools  # noqa: E402
 import sources  # noqa: E402
 import updater  # noqa: E402
@@ -251,6 +253,64 @@ class PrivateResults(unittest.TestCase):
     def test_wrong_files(self):
         for raw, name in ((b"nonsense", self.name), (workbook([["Name"], ["x"]]), self.name), (workbook([self.head, ["x", "y", "z", 1, 1, 0, 0]]), "results.xlsx")):
             self.assertRaises(ValueError, isc.parse, raw, name, self.schools)
+
+
+class Ratings(unittest.TestCase):
+    def test_marks(self):
+        made = [{"urn": i, "name": str(i), "stages": "p", "k2": {"years": {"2026": {"met": i, "avg3": i, "n": 30}}}} for i in range(1, 101)]
+        made += [{"urn": 200, "stages": "sx", "private": True, "inspector": "ISI", "k5": {"years": {"2025": {"aps": 40, "n": 50}}},
+                  "isc": {"gcse": {"2026": {"pts": 8, "n": 90}, "2025": {"pts": 2, "n": 4}}, "alevel": {"2026": {"aps": 50, "entries": 100, "n": 40}}, "ib": {"2026": {"aps": 60, "entries": 100, "n": 30}}}},
+                 {"urn": 201, "stages": "p", "ofsted": {"visit": {"when": "2023-01-01", "outcome": "School remains Good (Concerns)"}}}, {"urn": 202, "stages": "p", "special": True}]
+        ratings.add(made)
+        mark = lambda s: {p["k"]: p["mark"] for p in s["parts"]}
+        self.assertEqual([mark(made[i])["primary"] for i in (0, 49, 99)], [1.0, 5.5, 10.0])
+        self.assertEqual(mark(made[100]), {"gcse": 5.5, "alevel": 5.5, "progress": None})              # no Ofsted factor for a school the ISI inspects
+        self.assertIn("Average grade 8.0, 2026", made[100]["parts"][0]["why"])                         # four pupils in 2025 are too few to count
+        self.assertIn("47.5 points", made[100]["parts"][1]["why"])                                     # (40 + (50 and 60 by entries)) / 2
+        self.assertEqual((mark(made[101]), "parts" in made[102]), ({"primary": None, "inspection": 6.5}, False))
+
+
+class Fees(unittest.TestCase):
+    def test_pages(self):
+        for words, want in (("Termly fees for 2026/27 Junior School £8,186 inc VAT Senior School £10,020 inc VAT Registration fee £240 Acceptance deposit of £4,000", (8186, 10020, "inc")),
+                            ("Termly Fee - excluding VAT £9,025 £8,055 Yearly Fee - excluding VAT £27,075 £24,165", (9666, 10830, "ex")),
+                            ("Prep £6,500 + VAT = £7,800 a term, £19,500 + VAT = £23,400 per annum", (7800, 7800, "inc")),
+                            ("Fees are £30,000 per annum including VAT", (10000, 10000, "inc")), ("Tuition £7,200 per term", (7200, 7200, "unknown"))):
+            self.assertEqual(tuple(fees.read(words).values()), want, words)
+        self.assertIsNone(fees.read("Lunch £310 a term. Deposit £5,000"))
+
+    def test_link(self):
+        page = '<a href="/pay">Pay fees</a><a href="/f.pdf">Fees</a><a href="/admissions/fees/"><b>School Fees</b></a><a href="/news">News</a>'
+        self.assertEqual(fees.link(page, "https://x.test/home"), "https://x.test/admissions/fees/")
+
+
+class Areas(unittest.TestCase):
+    def test_area_names(self):
+        spots = [{"name_1": "Richmond", "region": "Yorkshire", "local_type": "Town", "latitude": 54.4, "longitude": -1.7},
+                 {"name_1": "Richmond Hill", "region": "London", "local_type": "Suburban Area", "latitude": 51.45, "longitude": -0.3}, {"name_1": "Richmond upon Thames", "region": "London", "local_type": "Other Settlement", "latitude": 51.46, "longitude": -0.31}]
+        around = [{"postcode": "TW9 1RJ", "outcode": "TW9", "admin_district": "Richmond upon Thames"}] * 15 + [{"postcode": "TW1 1AA", "outcode": "TW1"}]
+        with mock.patch("sources.fetch", side_effect=lambda u, *a: json.dumps({"result": spots if "places" in u else around})):
+            got = schools.find_place("richmond")
+            self.assertEqual((got["name"], got["postcode"], got["codes"], got["lat"]), ("Richmond upon Thames", "TW9 1RJ", ["TW9"], 51.46))
+        with mock.patch("sources.fetch", return_value='{"result": []}'):
+            self.assertRaisesRegex(ValueError, "No area called Narnia", schools.find_place, "Narnia")
+
+
+class Transfer(unittest.TestCase):
+    def test_moves_everything_but_the_pin(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            a, b = web.Store(Path(d) / "a"), web.Store(Path(d) / "b")
+            a.save_item("holding", {"amount": 5}), a.set("pin", {"hash": "secretpin"}), a.set("isc", {"gcse": {}}), a.set("settings", {"sharing": True, "name_a": "Al"})
+            b.save_item("todo", {"title": "old"}), b.set("pin", {"hash": "mine"})
+            raw = a.pack()
+            self.assertNotIn(b"secretpin", raw)
+            b.unpack(raw)
+            self.assertEqual((b.items("holding")[0]["amount"], b.items("todo"), b.get("pin"), b.get("isc"), b.get("settings")), (5, [], {"hash": "mine"}, {"gcse": {}}, {"sharing": False, "name_a": "Al"}))
+            self.assertEqual(len(list((Path(d) / "b" / "backups").iterdir())), 1)
+            for bad in (b"junk", raw[:3000], b"SQLite format 3\0" + b"x" * 5000):
+                self.assertRaises(ValueError, b.unpack, bad)
+            self.assertEqual(b.items("holding")[0]["amount"], 5)
+            a.db.close(), b.db.close()
 
 
 class Schools(unittest.TestCase):

@@ -51,6 +51,8 @@ The 1 to 10 ratings are this app's own arithmetic, explained on the Banks page. 
 | `engine.py` | Scoring and FSCS sums, with every weight and limit at the top |
 | `performance.py`, `performance.json` | Exam results and Ofsted inspections |
 | `schools.py`, `schools.json` | School list, postcodes and journey times |
+| `ratings.py` | School ratings from 1 to 10 |
+| `isc.py`, `fees.py` | Private school results files, and fees from school websites |
 | `banks.json` | Bank list, shared licences, mergers, report locations |
 | `sources.py`, `pillar3.py` | Fetching data and reading reports |
 | `app.py`, `store.py` | Web server and storage |

@@ -6,6 +6,8 @@ import math
 import re
 import time
 import urllib.error
+import urllib.parse
+from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -77,6 +79,37 @@ def find_postcode(v):
     if r.get("latitude") is None:
         raise ValueError("That postcode has no location")
     return {"postcode": r["postcode"], "lat": r["latitude"], "lon": r["longitude"], "area": r.get("admin_district") or ""}
+
+
+def find_place(v):
+    """find_postcode(), or the centre of an area given by name or by the first half of a postcode."""
+    words = re.sub(r"\s+", " ", str(v or "")).strip()
+    if re.fullmatch(r"[A-Za-z]{1,2}\d[A-Za-z\d]?\s?\d[A-Za-z]{2}", words):
+        return find_postcode(words)
+    ask = lambda path, **q: json.loads(sources.fetch(f"https://api.postcodes.io/{path}?{urllib.parse.urlencode(q)}"))["result"] or []
+    try:
+        if re.fullmatch(r"[A-Za-z]{1,2}\d[A-Za-z\d]?", words):
+            r = ask("outcodes/" + words.upper())
+            name, lat, lon, codes = words.upper(), r["latitude"], r["longitude"], [words.upper()]
+        else:
+            want = words.lower()
+            near = [p for p in ask("places", q=words, limit=100) if p.get("latitude") and 51.2 < p["latitude"] < 51.8 and -0.65 < p["longitude"] < 0.45]
+            order = lambda p: (p["name_1"].lower() != want, not p["name_1"].lower().startswith(want), p["region"] != "London", p["local_type"] == "Suburban Area", len(p["name_1"]))
+            if not near:
+                raise ValueError(f"No area called {words} was found in or near London. Try a postcode instead")
+            best = min(near, key=order)
+            name, lat, lon, codes = best["name_1"], best["latitude"], best["longitude"], None
+        around = ask("postcodes", lat=lat, lon=lon, radius=1000, limit=100)
+    except urllib.error.HTTPError as e:
+        raise ValueError(f"{words} was not found" if e.code == 404 else "The postcode service is not answering. Try again soon")
+    except OSError:
+        raise ValueError("Could not look up that area. Check the internet connection")
+    if not around:
+        raise ValueError(f"No postcodes were found around {words}. Try a postcode instead")
+    if not codes:
+        count = Counter(p["outcode"] for p in around)
+        codes = [c for c, n in count.most_common(4) if n >= len(around) / 10]
+    return {"name": name, "postcode": around[0]["postcode"], "lat": lat, "lon": lon, "area": around[0].get("admin_district") or "", "codes": codes}
 
 
 # ---- the school register ----------------------------------------------------
