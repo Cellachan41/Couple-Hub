@@ -73,6 +73,8 @@ def day(v, name="Date", required=False):
     d = engine.to_date(v)
     if not d:
         raise Bad(f"{name} is not a valid date")
+    if not 2000 <= d.year <= 2100:
+        raise Bad(f"Check the year in {name[0].lower() + name[1:]}: {d.year} does not look right")
     return d.isoformat()
 
 
@@ -309,7 +311,10 @@ class App:
                  "thb_amount": number(d.get("thb_amount"), name="Temporary amount") if thb else None}
         elif kind == "todo":
             v = {"title": text(d.get("title")), "who": choice(d.get("who"), ("a", "b", "both"), "both"),
-                 "due": day(d.get("due"), "Due date"), "done": bool(d.get("done")), "notes": text(d.get("notes"), 1000)}
+                 "due": day(d.get("due"), "Due date"), "done": bool(d.get("done")),
+                 "deadline": bool(d.get("deadline")), "notes": text(d.get("notes"), 1000)}
+            if v["deadline"] and not v["due"]:
+                raise Bad("Choose a date for the deadline")
         elif kind == "event":
             v = {"title": text(d.get("title")), "date": day(d.get("date"), required=True), "time": text(d.get("time"), 5),
                  "who": choice(d.get("who"), ("a", "b", "both"), "both"), "notes": text(d.get("notes"), 1000),
@@ -424,7 +429,7 @@ class App:
             return re.sub(r"([,;\\])", r"\\\1", v or "").replace("\r", "").replace("\n", "\\n")
 
         rows = [(f"event-{e['id']}", e) for e in st["events"]]
-        rows += [(f"todo-{t['id']}", {"date": t["due"], "title": "To do: " + t["title"], "notes": t["notes"]})
+        rows += [(f"todo-{t['id']}", {"date": t["due"], "title": ("Deadline: " if t.get("deadline") else "To do: ") + t["title"], "notes": t["notes"]})
                  for t in st["todos"] if t["due"] and not t["done"]]
         rows += [("auto-" + hashlib.sha1((e["date"] + e["title"]).encode()).hexdigest()[:12], e) for e in st["auto_events"]]
         out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Couple Hub//EN"]

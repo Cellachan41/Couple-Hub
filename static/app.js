@@ -60,6 +60,55 @@ const seg = (options, value, pick, label) => h("div", { class: "seg", role: "gro
   options.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === value), onclick: () => pick(v) }, t)));
 const select = (options, value, attrs) => h("select", attrs, options.map(([v, t]) => h("option", { value: v, selected: v === value }, t)));
 const field = (label, input, hint) => h("label", { class: "f" }, label, input, hint && h("span", { class: "hint" }, hint));
+const group = (label, input, hint) => h("div", { class: "f" }, h("span", {}, label), input, hint && h("span", { class: "hint" }, hint));   // like field(), for controls with several parts
+
+/* A date button that opens a small calendar. Years come from a short list, so a slip can't give the year 72. */
+function dateBox({ name, value = "", label, past = false, blank = true }) {
+  const now = +S.today.slice(0, 4), years = past ? [now - 10, now + 1] : [now, now + 10];
+  const input = h("input", { type: "hidden", name, value: value || "" }), text = h("span", {});
+  const pop = h("div", { class: "datepop", popover: "auto", role: "dialog", "aria-label": label });
+  const button = h("button", { type: "button", class: "datebtn", "aria-haspopup": "dialog", onclick: () => pop.showPopover() }, text);
+  let shown;
+  const say = () => { const v = input.value; text.textContent = v ? parse(v).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Choose a date"; button.classList.toggle("empty", !v); button.setAttribute("aria-label", `${label}: ${text.textContent}`); };
+  const set = v => { input.value = v; say(); pop.hidePopover(); button.focus(); };
+  const from = (n, unit) => { const d = parse(S.today); if (unit === "month") { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); } else d.setDate(d.getDate() + n); return iso(d); };
+  function draw(focus) {
+    const [y, m] = shown.split("-").map(Number), start = new Date(y, m - 1, 1, 12); start.setDate(1 - (start.getDay() + 6) % 7);
+    const jump = (yy, mm) => { const d = new Date(yy, mm - 1, 1, 12); if (d.getFullYear() >= years[0] && d.getFullYear() <= years[1]) { shown = iso(d).slice(0, 7); draw(); } };
+    const mark = input.value || S.today, days = [...Array(42)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return iso(d); });
+    pop.replaceChildren(h("div", { class: "row", style: { "flex-wrap": "nowrap", gap: "6px" } },
+      h("button", { type: "button", class: "btn", "aria-label": "Previous month", onclick: () => jump(y, m - 1) }, "‹"),
+      select([...Array(12)].map((_, i) => [String(i + 1), new Date(2000, i, 1).toLocaleDateString("en-GB", { month: "long" })]), String(m), { "aria-label": "Month", onchange: e => jump(y, +e.target.value) }),
+      select([...Array(years[1] - years[0] + 1)].map((_, i) => [String(years[0] + i), String(years[0] + i)]), String(y), { "aria-label": "Year", onchange: e => jump(+e.target.value, m) }),
+      h("button", { type: "button", class: "btn", "aria-label": "Next month", onclick: () => jump(y, m + 1) }, "›")),
+    h("div", { class: "days" }, ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(d => h("span", { "aria-hidden": "true" }, d)), days.map(d => h("button", { type: "button", "data-day": d, class: (d.startsWith(shown) ? "" : "out") + (d === S.today ? " today" : ""), "aria-pressed": String(d === input.value), "aria-label": nice(d), onclick: () => set(d) }, +d.slice(8)))),
+    h("div", { class: "row", style: { gap: "6px" } }, (past ? [["Today", 0, "day"], ["A month ago", -1, "month"]] : [["Today", 0, "day"], ["Tomorrow", 1, "day"], ["In a week", 7, "day"], ["In a month", 1, "month"]]).map(([t, n, u]) => h("button", { type: "button", class: "btn", onclick: () => set(from(n, u)) }, t)),
+      blank && input.value && h("button", { type: "button", class: "btn plain", onclick: () => set("") }, "No date")));
+    if (focus) (pop.querySelector(`[data-day="${mark}"]`) || pop.querySelector(".days button")).focus();
+  }
+  pop.addEventListener("keydown", e => {
+    const at = e.target.dataset?.day, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!at || !step) return;
+    e.preventDefault();
+    const d = parse(at); d.setDate(d.getDate() + step);
+    if (d.getFullYear() < years[0] || d.getFullYear() > years[1]) return;
+    shown = iso(d).slice(0, 7); draw(); pop.querySelector(`[data-day="${iso(d)}"]`).focus();
+  });
+  pop.addEventListener("beforetoggle", e => {
+    if (e.newState !== "open") return;
+    const v = input.value, ok = v && +v.slice(0, 4) >= years[0] && +v.slice(0, 4) <= years[1];
+    shown = (ok ? v : S.today).slice(0, 7); draw();
+  });
+  pop.addEventListener("toggle", e => {
+    if (e.newState !== "open") return;
+    const r = button.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + "px";
+    pop.style.top = Math.max(8, r.bottom + 6 + pop.offsetHeight > innerHeight ? Math.min(r.top - pop.offsetHeight - 6, innerHeight - pop.offsetHeight - 8) : r.bottom + 6) + "px";
+    draw(true);
+  });
+  say();
+  return h("span", { class: "datebox" }, input, button, pop);
+}
 const moneyBox = attrs => h("span", { class: "money" }, h("input", { inputmode: "decimal", autocomplete: "off", ...attrs }));
 
 function openDialog(content) {
@@ -109,7 +158,7 @@ function overview() {
   if (!a.total) return [h("div", { class: "head" }, h("h1", {}, "Overview")),
     h("div", { class: "card stack" }, h("h2", {}, "Start with your accounts"),
       h("p", { class: "soft" }, "Enter the total you want to look after, then add the banks you use or are considering. This page will show how much is protected and how strong each bank is."),
-      h("div", {}, h("button", { class: "btn main", onclick: () => go("accounts") }, "Add accounts")))];
+      h("div", {}, h("button", { class: "btn main", onclick: () => go("accounts") }, "Add accounts"))), h("div", { style: { height: "16px" } }), deadlineCard()];
   const safe = a.cover.fscs + a.cover.thb + a.cover.treasury;
   const worse = S.outlook.filter(o => o.change > 1);
   return [
@@ -129,6 +178,7 @@ function overview() {
           a.cover.thb > 0 && fact("Temporary high balance", gbp(a.cover.thb)), a.cover.treasury > 0 && fact("Backed by HM Treasury", gbp(a.cover.treasury)),
           fact("Not protected", gbp(a.cover.exposed)), fact("Average bank strength", a.bank_strength.toFixed(1))),
         a.unscored.length > 0 && h("p", { class: "soft small" }, `Not enough data to score ${a.unscored.map(b => bank(b).name).join(", ")}. The total treats ${a.unscored.length > 1 ? "them" : "it"} cautiously, as 4 out of 10.`)),
+      deadlineCard(),
       worse.map(o => h("div", { class: "note" }, h("b", {}, `From ${nice(o.date)}, ${gbp(o.change)} more becomes unprotected. `), o.reasons.join(". ") + ".")),
       chartCard(),
       h("div", { class: "two" }, comingUp(), watch()))];
@@ -220,6 +270,11 @@ function chartPeople() {
     }))];
 }
 
+function deadlineCard() {
+  const l = deadlines().filter(t => daysTo(t.due) <= 30).slice(0, 5);
+  return l.length > 0 && h("section", { class: "card stack tight" }, h("h2", {}, "Deadlines"), h("ul", { class: "list" }, l.map(deadlineRow)));
+}
+
 function comingUp() {
   const until = new Date(); until.setDate(until.getDate() + 120);
   const rows = eventsBetween(S.today, iso(until)).slice(0, 7);
@@ -276,10 +331,10 @@ function bankOptions(value) {
 function holdingDialog(x = {}) {
   const thb = h("input", { type: "checkbox", name: "thb", checked: !!x.thb });
   const thbBox = h("div", { class: "grid2" },
-    field("Date the money first arrived", h("input", { type: "date", name: "thb_start", value: x.thb_start || "" }), "Moving it to another bank does not restart the six months."),
+    group("Date the money first arrived", dateBox({ name: "thb_start", label: "Date the money first arrived", value: x.thb_start, past: true }), "Moving it to another bank does not restart the six months."),
     field("Amount that qualifies", moneyBox({ name: "thb_amount", value: x.thb_amount ?? "" }), "Leave blank for the whole balance."));
   const access = select([["easy", "Easy access"], ["notice", "Notice"], ["fixed", "Fixed term"]], x.access || "easy", { name: "access" });
-  const mat = field("Fixed term ends", h("input", { type: "date", name: "maturity", value: x.maturity || "" }));
+  const mat = group("Fixed term ends", dateBox({ name: "maturity", label: "Fixed term ends", value: x.maturity }));
   const sync = () => { thbBox.hidden = !thb.checked; mat.hidden = access.value !== "fixed"; };
   thb.onchange = access.onchange = sync; sync();
   formDialog(x.id ? "Edit account" : "Add account", [
@@ -408,7 +463,7 @@ function factsDialog(id) {
   const b = bank(id), kin = ["bank", "society"].includes(b.type);
   formDialog("Figures for " + b.name, [h("p", { class: "soft" }, "Your figures replace the fetched ones until you remove them."), factFields(b),
     h("label", { class: "check" }, h("input", { type: "checkbox", name: "unrated", checked: !!b.ratings?.unrated }), "No agency rates it"), kin && metricFields(b),
-    h("div", { class: "grid2" }, field("Figures dated", h("input", { type: "date", name: "as_of", value: b.metrics?.as_of || "" })), field("Source link", h("input", { type: "url", name: "source", placeholder: "https://" })))],
+    h("div", { class: "grid2" }, group("Figures dated", dateBox({ name: "as_of", label: "Figures dated", value: b.metrics?.as_of, past: true })), field("Source link", h("input", { type: "url", name: "source", placeholder: "https://" })))],
     d => api("POST", `bank/${id}/facts`, collect(d)));
 }
 function reportDialog(id) {
@@ -425,7 +480,8 @@ function addBankDialog() {
 }
 
 // ---- calendar
-const KIND = { event: "--c1", todo: "--c7", money: "--c3", warning: "--c2" };
+const KIND = { event: "--c1", todo: "--c7", deadline: "--bad", money: "--c3", warning: "--c2" };
+const LEGEND = [["event", "Your events"], ["todo", "To-dos"], ["deadline", "Deadlines"], ["money", "Savings account fixed term ends", "A fixed-term savings account you entered finishes, so its money can be moved"], ["warning", "Change to FSCS protection", "The amount of your savings protected if a bank fails is about to change"]];
 function eventsBetween(from, to) {
   const out = [];
   for (const e of S.events) {
@@ -441,14 +497,14 @@ function eventsBetween(from, to) {
       } else break;
     }
   }
-  for (const t of S.todos) if (t.due && !t.done && t.due >= from && t.due <= to) out.push({ ...t, date: t.due, type: "todo" });
+  for (const t of S.todos) if (t.due && !t.done && t.due >= from && t.due <= to) out.push({ ...t, date: t.due, type: t.deadline ? "deadline" : "todo" });
   for (const a of S.auto_events) if (a.date >= from && a.date <= to) out.push(a);
   return out.sort((p, q) => (p.date + (p.time || "")).localeCompare(q.date + (q.time || "")));
 }
-const openEvent = e => e.type === "event" ? eventDialog(S.events.find(x => x.id === e.id)) : e.type === "todo" ? todoDialog(e)
-  : openDialog(h("div", { class: "body" }, h("h2", {}, e.title), h("p", {}, nice(e.date)), e.notes && h("p", {}, e.notes), h("p", { class: "soft small" }, "Added automatically from your accounts."), h("div", { class: "right" }, h("button", { class: "btn", onclick: closeDialog }, "Close"))));
+const openEvent = e => e.type === "event" ? eventDialog(S.events.find(x => x.id === e.id)) : ["todo", "deadline"].includes(e.type) ? todoDialog(e)
+  : openDialog(h("div", { class: "body" }, h("h2", {}, e.title), h("p", {}, nice(e.date)), e.notes && h("p", {}, e.notes), h("p", { class: "soft small" }, (LEGEND.find(l => l[0] === e.type)?.[2] || "") + ". Added automatically from your accounts."), h("div", { class: "right" }, h("button", { class: "btn", onclick: closeDialog }, "Close"))));
 const eventRow = e => h("li", {}, h("span", { class: "when" }, nice(e.date, e.date.slice(0, 4) !== S.today.slice(0, 4))), h("span", { class: "grow" }, h("button", { class: "linkish key", style: { "--k": `var(${KIND[e.type]})` }, onclick: () => openEvent(e) }, e.title),
-  h("div", { class: "soft small" }, [e.time, e.type === "todo" && "To do", e.who && e.who !== "both" && person(e.who)].filter(Boolean).join(" · "))));
+  h("div", { class: "soft small" }, [e.time, e.type === "todo" && "To do", e.type === "deadline" && "Deadline: " + timeLeft(e.date).toLowerCase(), e.who && e.who !== "both" && person(e.who)].filter(Boolean).join(" · "))));
 function calendar() {
   ui.month ??= S.today.slice(0, 7);
   const first = parse(ui.month + "-01"), start = new Date(first); start.setDate(1 - (first.getDay() + 6) % 7);
@@ -463,40 +519,53 @@ function calendar() {
     const l = evs.filter(e => e.date === d);
     return h("div", { class: "day" + (d.startsWith(ui.month) ? "" : " out") + (d === S.today ? " today" : ""), onclick: () => eventDialog({ date: d }) },
       h("button", { class: "d", "aria-label": "Add event on " + nice(d) }, +d.slice(8)),
-      l.slice(0, 3).map(e => h("button", { class: "ev", style: { "--k": `var(${KIND[e.type]})` }, "data-tip": e.title, "aria-label": e.title, onclick: x => { x.stopPropagation(); openEvent(e); } }, (e.time ? e.time + " " : "") + e.title)), l.length > 3 && h("span", { class: "soft small" }, `+${l.length - 3} more`));
+      l.slice(0, 3).map(e => h("button", { class: "ev" + (e.type === "deadline" ? " dead" : ""), style: { "--k": `var(${KIND[e.type]})` }, "data-tip": e.title, "aria-label": e.title, onclick: x => { x.stopPropagation(); openEvent(e); } }, (e.time ? e.time + " " : "") + e.title)), l.length > 3 && h("span", { class: "soft small" }, `+${l.length - 3} more`));
   })),
-  h("div", { class: "row between" }, h("div", { class: "legend" }, [["event", "Your events"], ["todo", "To-dos"], ["money", "Fixed terms"], ["warning", "Protection changes"]].map(([k, t]) => h("span", { style: { "--k": `var(${KIND[k]})` } }, t))),
+  h("div", { class: "row between" }, h("div", { class: "legend" }, LEGEND.filter(([k]) => evs.some(e => e.type === k)).map(([k, t, tip]) => h("span", { "data-tip": tip, style: { "--k": `var(${KIND[k]})` } }, t))),
     h("a", { class: "btn", href: "/calendar.ics", "data-tip": "A file you can import into Outlook, Google or Apple Calendar" }, "Export calendar")),
   inMonth.length > 0 && h("section", { class: "card stack tight" }, h("h2", {}, "This month"), h("ul", { class: "list" }, inMonth.map(eventRow))))];
 }
 const WHO = () => [["both", "Both of us"], ["a", person("a")], ["b", person("b")]];
 function eventDialog(e = {}) {
   formDialog(e.id ? "Edit event" : "Add event", [field("Title", h("input", { name: "title", required: true, maxlength: 200, value: e.title || "" })),
-    h("div", { class: "grid2" }, field("Date", h("input", { type: "date", name: "date", required: true, value: e.date || S.today })), field("Time", h("input", { type: "time", name: "time", value: e.time || "" })),
+    h("div", { class: "grid2" }, group("Date", dateBox({ name: "date", label: "Date", value: e.date || S.today, blank: false })), field("Time", h("input", { type: "time", name: "time", value: e.time || "" })),
       field("Who", select(WHO(), e.who || "both", { name: "who" })), field("Repeats", select([["none", "Never"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]], e.repeat || "none", { name: "repeat" }))),
     field("Notes", h("textarea", { name: "notes", rows: 3, value: e.notes || "" }))], d => api("POST", e.id ? "event/" + e.id : "event", d),
     { remove: e.id && (async () => { if (confirm(e.repeat !== "none" ? "Delete this event and all its repeats?" : "Delete this event?")) { closeDialog(); await act(() => api("DELETE", "event/" + e.id), "Event deleted"); } }) });
 }
 
 // ---- to-do
+const daysTo = d => Math.round((parse(d) - parse(S.today)) / 864e5);
+const timeLeft = d => { const n = daysTo(d); return n < -1 ? `${-n} days late` : n === -1 ? "1 day late" : n === 0 ? "Today" : n === 1 ? "Tomorrow" : `${n} days left`; };
+const urgency = d => daysTo(d) <= 3 ? " urgent" : daysTo(d) <= 14 ? " warn" : "";
+const deadlines = () => S.todos.filter(t => t.deadline && t.due && !t.done).sort((p, q) => p.due.localeCompare(q.due));
+const deadlineTick = on => h("label", { class: "check", "data-tip": "Highlights it here, on the Overview and in the calendar" }, h("input", { type: "checkbox", name: "deadline", checked: !!on }), "Deadline");
+const deadlineRow = t => h("li", {}, h("span", { class: "tag big-tag" + urgency(t.due) }, timeLeft(t.due)), h("span", { class: "grow" }, h("button", { class: "linkish", onclick: () => todoDialog(t) }, t.title), h("div", { class: "soft small" }, nice(t.due) + (t.who !== "both" ? " · " + person(t.who) : ""))));
+const oldDate = t => t.due && t.due < "2000";      // typed before the calendar picker existed
 const STARTER = ["Get a mortgage agreement in principle", "Choose a solicitor or conveyancer", "Gather ID and proof of where the deposit came from", "Keep sale and inheritance papers for FSCS temporary cover", "Check how long each account takes to release money", "Agree when to move the deposit into one account"];
 function todo() {
   const list = S.todos.filter(t => ui.who === "all" || t.who === ui.who || t.who === "both");
   const open = list.filter(t => !t.done).sort((p, q) => (p.due || "9999").localeCompare(q.due || "9999") || p.id - q.id), done = list.filter(t => t.done).reverse();
-  const row = t => h("li", { class: t.done ? "done" : null }, h("input", { type: "checkbox", checked: t.done, "aria-label": "Done: " + t.title, style: { "margin-top": "3px" }, onchange: e => act(() => api("POST", "todo/" + t.id, { ...t, done: e.target.checked })) }),
+  const row = t => h("li", { class: t.done ? "done" : null }, h("input", { type: "checkbox", checked: t.done, "aria-label": "Done: " + t.title, style: { "margin-top": "3px" }, onchange: e => act(() => api("POST", "todo/" + t.id, { ...t, ...(oldDate(t) && { due: null, deadline: false }), done: e.target.checked })) }),
     h("span", { class: "grow" }, h("button", { class: "linkish", onclick: () => todoDialog(t) }, t.title), t.notes && h("div", { class: "soft small" }, t.notes)), t.who !== "both" && h("span", { class: "tag" }, person(t.who)),
-    t.due && h("span", { class: "tag" + (!t.done && t.due < S.today ? " warn" : "") }, (!t.done && t.due < S.today ? "Overdue: " : "") + nice(t.due, false)));
+    t.deadline && !t.done && h("span", { class: "tag" + urgency(t.due) }, "Deadline"),
+    t.due && (oldDate(t) ? h("span", { class: "tag warn" }, "Check the date") : h("span", { class: "tag" + (!t.done && t.due < S.today ? " warn" : "") }, (!t.done && t.due < S.today ? "Overdue: " : "") + nice(t.due, t.due.slice(0, 4) !== S.today.slice(0, 4)))),
+    t.done && h("button", { class: "btn plain danger slim", "aria-label": "Delete: " + t.title, onclick: () => act(() => api("DELETE", "todo/" + t.id), "To-do deleted") }, "Delete"));
+  const urgent = deadlines().filter(t => list.includes(t));
   const title = h("input", { name: "title", placeholder: "Add a to-do", "aria-label": "New to-do", required: true, maxlength: 200, style: { flex: "1 1 220px" } });
   return [h("div", { class: "head" }, h("h1", {}, "To-do"), seg([["all", "All"], ["a", person("a")], ["b", person("b")]], ui.who, v => { ui.who = v; render(); }, "Show")),
-  h("div", { class: "stack" }, h("form", { class: "card row", onsubmit: async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); title.blur(); if (await act(() => api("POST", "todo", d))) $("form [name=title]")?.focus(); } }, title,
-    select(WHO(), "both", { name: "who", "aria-label": "Who", style: { width: "150px" } }), h("input", { type: "date", name: "due", "aria-label": "Due date", style: { width: "160px" } }), h("button", { class: "btn main" }, "Add")),
+  h("div", { class: "stack" }, urgent.length > 0 && h("section", { class: "card stack tight" }, h("h2", {}, "Deadlines"), h("ul", { class: "list" }, urgent.map(deadlineRow))),
+  h("form", { class: "card row", onsubmit: async e => { e.preventDefault(); const add = e.target.querySelector(".btn.main"); if (add.disabled) return; add.disabled = true; setTimeout(() => add.disabled = false, 1500); const d = Object.fromEntries(new FormData(e.target)); title.blur(); if (await act(() => api("POST", "todo", d))) $("form [name=title]")?.focus(); } }, title,
+    select(WHO(), "both", { name: "who", "aria-label": "Who", style: { width: "150px" } }), dateBox({ name: "due", label: "Due date" }), deadlineTick(), h("button", { class: "btn main" }, "Add")),
   h("section", { class: "card" }, open.length ? h("ul", { class: "list" }, open.map(row)) : h("div", { class: "stack" }, h("p", { class: "soft" }, done.length ? "All done." : "Nothing to do yet."),
     !S.todos.length && h("div", {}, h("button", { class: "btn", onclick: () => act(async () => { for (const t of STARTER) await api("POST", "todo", { title: t }); }) }, "Add a house-buying starter list")))),
-  done.length > 0 && h("section", { class: "card" }, h("details", {}, h("summary", {}, `Done (${done.length})`), h("ul", { class: "list" }, done.map(row)))))];
+  done.length > 0 && h("section", { class: "card" }, h("details", { open: ui.doneOpen, ontoggle: e => ui.doneOpen = e.target.open }, h("summary", {}, `Done (${done.length})`), h("ul", { class: "list" }, done.map(row)),
+    done.length > 1 && h("button", { class: "btn plain danger", onclick: () => { if (confirm(`Delete all ${done.length} done to-dos? This cannot be undone.`)) act(async () => { for (const t of done) await api("DELETE", "todo/" + t.id); }, "Done to-dos deleted"); } }, "Delete all done"))))];
 }
 function todoDialog(t) {
   t = S.todos.find(x => x.id === t.id);
-  formDialog("Edit to-do", [field("Title", h("input", { name: "title", required: true, maxlength: 200, value: t.title })), h("div", { class: "grid2" }, field("Who", select(WHO(), t.who, { name: "who" })), field("Due", h("input", { type: "date", name: "due", value: t.due || "" }))),
+  formDialog("Edit to-do", [field("Title", h("input", { name: "title", required: true, maxlength: 200, value: t.title })), h("div", { class: "grid2" }, field("Who", select(WHO(), t.who, { name: "who" })), group("Due", dateBox({ name: "due", label: "Due date", value: t.due }))),
+    deadlineTick(t.deadline),
     field("Notes", h("textarea", { name: "notes", rows: 3, value: t.notes || "" }))], d => api("POST", "todo/" + t.id, { ...d, done: t.done }), { remove: async () => { closeDialog(); await act(() => api("DELETE", "todo/" + t.id), "To-do deleted"); } });
 }
 
@@ -570,7 +639,7 @@ async function poll() {
   clearTimeout(polling);
   if (S && !document.hidden) {
     try {
-      const r = await api("GET", "rev"), busy = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || $("#dialog").open;
+      const r = await api("GET", "rev"), busy = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || $("#dialog").open || $(":popover-open") || !!$("form.card [name=title]")?.value;
       if (!busy && (r.rev !== S.rev || JSON.stringify(r.progress) !== JSON.stringify(S.progress))) await load();
     } catch { /* offline: try again next time */ }
   }

@@ -278,6 +278,15 @@ class Server(unittest.TestCase):
         other.shutdown()
         other.server_close()
 
+    def test_deadlines_and_silly_years(self):
+        self.assertEqual(self.call("POST", "/api/todo", {"title": "x", "due": "0072-01-07"})[0], 400)
+        self.assertEqual(self.call("POST", "/api/todo", {"title": "x", "deadline": True})[0], 400)
+        code, body, _ = self.call("POST", "/api/todo", {"title": "x", "due": "2027-01-07", "deadline": "on"})
+        self.assertEqual(code, 200)
+        i = json.loads(body)["id"]
+        self.assertTrue(next(t for t in self.app.store.items("todo") if t["id"] == i)["deadline"])
+        self.assertEqual(self.call("DELETE", f"/api/todo/{i}")[0], 200)
+
     def test_calendar_file(self):
         self.call("POST", "/api/event", {"title": "Viewing, 2 High St", "date": "2027-01-10", "time": "14:30", "repeat": "weekly"})
         body = self.call("GET", "/calendar.ics")[1].decode()
