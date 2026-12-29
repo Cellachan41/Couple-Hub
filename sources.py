@@ -1,5 +1,7 @@
 """Pulls bank data from public sources. Every function returns plain data; nothing is stored here."""
+import gzip
 import html
+import io
 import ipaddress
 import json
 import re
@@ -40,15 +42,28 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_Redirects)
 
 
-def fetch(url, timeout=30):
+def fetch(url, timeout=30, limit=MAX_BYTES):
     url = urllib.parse.quote(url.strip(), safe=":/?&=%#~+,;@!$'()*[]")
     _check_public(url)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
     with _opener.open(req, timeout=timeout) as r:
-        data = r.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
+        data = r.read(limit + 1)
+    if len(data) > limit:
         raise ValueError("File is too large")
     return data
+
+
+def lines(url, timeout=60, limit=2_000_000_000):
+    """The lines of a very large text file as they arrive, so it never has to fit in memory."""
+    _check_public(url)
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*", "Accept-Encoding": "gzip"})
+    with _opener.open(req, timeout=timeout) as r:
+        body = gzip.GzipFile(fileobj=r) if r.headers.get("Content-Encoding") == "gzip" else r
+        for line in io.TextIOWrapper(body, "utf-8-sig", newline=""):
+            limit -= len(line)
+            if limit < 0:
+                raise ValueError("File is too large")
+            yield line
 
 
 # ---- credit ratings -------------------------------------------------------

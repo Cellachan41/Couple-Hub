@@ -28,17 +28,24 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import engine
+import performance
+import schools
 import sources
 import updater
 from store import CATALOGUE, Store
 
 HERE = Path(__file__).resolve().parent
+MAPS = "https://tiles.openfreemap.org"      # the only other site the screens may talk to
 RESTART = 42            # run.py starts the app again when it exits with this code
+STATUSES = ("considering", "booked", "visited", "applying", "out")
 MAX_BODY = 60_000_000
 METRICS = ("cet1", "leverage", "lcr", "nsfr")
 TYPES = {"bank", "society", "treasury", "mmf", "bond", "other"}
 DEFAULTS = {"name_a": "Partner 1", "name_b": "Partner 2", "pot": 0, "every_days": 7,
             "sharing": False, "repo": "", "branch": "main"}
+
+mimetypes.add_type("text/javascript", ".mjs")   # Windows does not know this one
+mimetypes.add_type("text/javascript", ".js")
 
 logging.getLogger("pypdf").setLevel(logging.CRITICAL)
 
@@ -96,7 +103,8 @@ class App:
         self.store = Store(folder)
         cat = json.loads(CATALOGUE.read_text(encoding="utf-8"))
         self.catalogue, self.mergers = cat["banks"], cat["mergers"]
-        self.refreshing = threading.Lock()
+        self.refreshing, self.journeying, self.listing, self.school_lock = (threading.Lock() for _ in range(4))
+        self._schools, self._by_urn, self.homes_busy, self.homes_error = None, {}, None, None
         self.progress = None
         self.restart = threading.Event()
 
@@ -156,6 +164,7 @@ class App:
             "mergers": [m for m in self.mergers if m["date"] >= date.today().isoformat()],
             "news": [n for n in self.store.get("news", []) if set(n["banks"]) & used][:8],
             "changes": self.store.get("changes", []), "refresh": self.store.get("refresh"), "progress": self.progress,
+            "homes": self.homes(),
             "rules": {"limit": engine.FSCS_LIMIT, "thb": engine.THB_LIMIT, "weights": engine.WEIGHTS,
                       "names": engine.METRIC_NAMES, "scales": engine.SCALES, "unrated": engine.UNRATED_POINTS,
                       "ceiling": engine.UNRATED_CEILING, "fscs_points": engine.FSCS_POINTS,
@@ -280,6 +289,97 @@ class App:
             self.store.rev += 1
             self.refreshing.release()
 
+    # ---- homes and schools
+
+    def newest(self, seed):
+        found = [json.loads(seed.read_text(encoding="utf-8"))]
+        try:
+            found.append(json.loads((self.store.folder / seed.name).read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+        return max(found, key=lambda x: x["as_of"])
+
+    def keep(self, name, data):
+        tmp = self.store.folder / (name + ".tmp")
+        tmp.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self.store.folder / name)
+
+    def homes_say(self, words):
+        self.homes_busy = words
+        self.store.rev += 1
+
+    def schools(self):
+        """The newer of the list that came with the app and the one last downloaded."""
+        with self.school_lock:
+            if self._schools is None:
+                got, more = self.newest(schools.SEED), self.newest(performance.SEED)
+                for s in got["schools"]:
+                    s.update(more["schools"].get(str(s["urn"]), {}))
+                self._performance = more
+                self._schools = {**got, "averages": more["averages"], "ofsted": more["ofsted"], "version": got["as_of"] + " " + more["as_of"]}
+                self._by_urn = {s["urn"]: s for s in got["schools"]}
+            return self._schools
+
+    def school(self, urn):
+        self.schools()
+        return self._by_urn.get(urn)
+
+    def homes(self):
+        return {"places": self.store.items("place"), "shortlist": self.store.items("school"), "travel": self.store.get("travel", {}),
+                "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state")}
+
+    def _pairs(self):
+        """Every home and shortlisted school that has no journey time yet."""
+        have = self.store.get("travel", {})
+        near = [self.school(x["urn"]) for x in self.store.items("school") if x["status"] != "out"]
+        return [(f"{p['postcode']}|{s['urn']}", p, s) for p in self.store.items("place") for s in near
+                if s and f"{p['postcode']}|{s['urn']}" not in have]
+
+    def find_journeys(self):
+        if not self.journeying.acquire(blocking=False):
+            return          # the running one picks up anything new before it finishes
+        try:
+            self.homes_error = None
+            while todo := self._pairs():
+                self.homes_busy = f"Finding journey times: {len(todo)} to go"
+                self.store.rev += 1
+                key, home, school = todo[0]
+                got = schools.journey(home, school)
+                with self.store.lock:
+                    self.store.set("travel", {**self.store.get("travel", {}), key: got})
+        except Exception as e:
+            self.homes_error = f"Journey times stopped: {str(e)[:120]}"
+        finally:
+            self.homes_busy = None
+            self.store.rev += 1
+            self.journeying.release()
+
+    def start_journeys(self):
+        if self._pairs():
+            threading.Thread(target=self.find_journeys, daemon=True).start()
+
+    def refresh_schools(self):
+        if not self.listing.acquire(blocking=False):
+            return
+        try:
+            self.homes_error = None
+            self.homes_say("Downloading the school register. This can take a few minutes")
+            self.schools()
+            got = schools.download()
+            self.keep("schools.json", got)
+            more, problems = performance.build(got["schools"], self._performance, self.homes_say)
+            self.keep("performance.json", more)
+            if problems:
+                self.homes_error = "Some school information was not updated, so the earlier version was kept. " + "; ".join(problems)
+            with self.school_lock:
+                self._schools = None
+        except Exception as e:
+            self.homes_error = f"The school list was not updated: {str(e)[:160]}"
+        finally:
+            self.homes_busy = None
+            self.store.rev += 1
+            self.listing.release()
+
     def start_refresh(self):
         threading.Thread(target=self.refresh, daemon=True).start()
 
@@ -315,6 +415,19 @@ class App:
                  "deadline": bool(d.get("deadline")), "notes": text(d.get("notes"), 1000)}
             if v["deadline"] and not v["due"]:
                 raise Bad("Choose a date for the deadline")
+        elif kind == "place":
+            old = next((x for x in self.store.items("place") if x["id"] == item_id), {})
+            code = text(d.get("postcode"), 10)
+            same = old and re.sub(r"\s", "", code).upper() == old["postcode"].replace(" ", "")
+            where = {k: old[k] for k in ("postcode", "lat", "lon", "area")} if same else schools.find_postcode(code)
+            v = {**where, "title": text(d.get("title"), 60) or where["postcode"], "notes": text(d.get("notes"), 1000)}
+        elif kind == "school":
+            urn = int(d.get("urn") or 0)
+            if not self.school(urn):
+                raise Bad("That school is not in the list")
+            if not item_id and any(x["urn"] == urn for x in self.store.items("school")):
+                raise Bad("That school is already on your shortlist")
+            v = {"title": self.school(urn)["name"], "urn": urn, "status": choice(d.get("status"), STATUSES, "considering"), "notes": text(d.get("notes"), 2000)}
         elif kind == "event":
             v = {"title": text(d.get("title")), "date": day(d.get("date"), required=True), "time": text(d.get("time"), 5),
                  "who": choice(d.get("who"), ("a", "b", "both"), "both"), "notes": text(d.get("notes"), 1000),
@@ -325,7 +438,10 @@ class App:
             raise Bad("Unknown entry")
         if kind != "holding" and not v["title"]:
             raise Bad("Give it a title")
-        return self.store.save_item(kind, v, item_id)
+        item_id = self.store.save_item(kind, v, item_id)
+        if kind in ("place", "school"):
+            self.start_journeys()
+        return item_id
 
     def add_bank(self, d):
         name = text(d.get("name"), 80)
@@ -490,7 +606,8 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in [("Content-Type", kind + ("; charset=utf-8" if "image" not in kind else "")),
                      ("Content-Length", str(len(data))), ("Cache-Control", "no-store"),
                      ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Referrer-Policy", "no-referrer"),
-                     ("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                     ("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                                 f"img-src 'self' data: blob: {MAPS}; connect-src 'self' {MAPS}; worker-src 'self'; "
                                                  "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"), *extra]:
             self.send_header(k, v)
         self.end_headers()
@@ -577,8 +694,16 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and head == "state":
             return app.state(self.is_local())
         if method == "GET" and head == "rev":
-            return {"rev": app.store.rev, "progress": app.progress}
-        if head in ("holding", "todo", "event"):
+            return {"rev": app.store.rev, "progress": app.progress, "homes_busy": app.homes_busy}
+        if method == "GET" and head == "schools":
+            return app.schools()
+        if method == "POST" and head == "schools":
+            threading.Thread(target=app.refresh_schools, daemon=True).start()
+            return {"ok": True}
+        if method == "POST" and head == "journeys":
+            app.start_journeys()
+            return {"ok": True}
+        if head in ("holding", "todo", "event", "place", "school"):
             item = int(rest[0]) if rest else None
             if method == "DELETE" and item:
                 app.store.delete_item(head, item)
@@ -651,6 +776,8 @@ def selftest():
         a = app.state(True)["assessment"]
         assert a["cover"]["fscs"] == 240000 and a["cover"]["exposed"] == 60000, "FSCS sums are wrong"
         assert app.banks()["lloyds"]["result"]["score"], "Scoring is broken"
+        assert len(app.schools()["schools"]) > 1500, "The school list is missing"
+        assert len(app._performance["schools"]) > 1500, "The results are missing"
         assert (HERE / "static" / "index.html").exists() and (HERE / "static" / "app.js").exists(), "Screens are missing"
         app.store.db.close()
     print("ok", updater.version())

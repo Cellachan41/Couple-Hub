@@ -136,16 +136,16 @@ function formDialog(title, fields, save, { remove, wide, button = "Save" } = {})
 }
 
 // ---- frame
-const PAGES = [["overview", "Overview"], ["accounts", "Accounts"], ["banks", "Banks"], ["calendar", "Calendar"], ["todo", "To-do"], ["appearance", "Appearance"], ["settings", "Settings"]];
+const PAGES = [["overview", "Overview"], ["accounts", "Accounts"], ["banks", "Banks"], ["homes", "Homes & schools"], ["calendar", "Calendar"], ["todo", "To-do"], ["appearance", "Appearance"], ["settings", "Settings"]];
 function render() {
   if (!S) return;
   if (!PAGES.some(p => p[0] === ui.page)) ui.page = "overview";
   const open = S.todos.filter(t => !t.done).length;
-  const page = { overview, accounts, banks, calendar, todo, appearance, settings }[ui.page]();
+  const page = { overview, accounts, banks, homes, calendar, todo, appearance, settings }[ui.page]();
   document.title = PAGES.find(p => p[0] === ui.page)[1] + " · Couple Hub";
   $("#app").replaceChildren(h("div", { class: "shell" },
     h("nav", { "aria-label": "Main" }, h("div", { class: "logo" }, h("img", { src: "icon.svg", alt: "" }), "Couple Hub"),
-      PAGES.map(([id, t]) => h("button", { type: "button", class: "to-" + id, "aria-current": ui.page === id ? "page" : null, onclick: () => go(id) }, t,
+      PAGES.map(([id, t]) => h("button", { type: "button", class: "to-" + id, "aria-current": ui.page === id ? "page" : null, onclick: () => go(id) }, id === "homes" ? h("span", {}, "Homes", h("span", { class: "not-phone" }, " & schools")) : t,
         id === "todo" && open ? h("span", { class: "count" }, open) : null)),
       h("div", { class: "foot small soft" }, S.progress ? `Refreshing: ${S.progress.step} ${S.progress.done}/${S.progress.total}`
         : S.refresh ? "Bank data checked " + nice(S.refresh.at.slice(0, 10), false) : "Bank data not checked yet")),
@@ -298,26 +298,47 @@ function accounts() {
     S.holdings.length > 0 && h("button", { class: "btn", onclick: spreadDialog }, "Spread within FSCS limits"), h("button", { class: "btn main", onclick: () => holdingDialog() }, "Add account"))),
   h("div", { class: "stack" },
     h("section", { class: "card facts", style: { "align-items": "end" } },
-      h("div", { style: { width: "190px" } }, field("Total to allocate", potBox)), fact("Allocated", gbp(a.total)),
+      h("div", { style: { width: "190px" } }, field("Total to allocate", potBox), pot > 0 && h("button", { class: "btn plain slim", onclick: () => act(() => api("POST", "settings", { pot: 0 }), "Total cleared") }, "Clear")), fact("Allocated", gbp(a.total)),
       pot > 0 && fact(left < 0 ? "Over by" : "Left to allocate", gbp(Math.abs(left))), a.total > 0 && fact("Not protected", gbp(a.cover.exposed)),
       a.total > 0 && h("div", {}, h("span", { class: "soft small" }, "Overall safety"), h("div", {}, chip(a.score, a.band)))),
     h("section", { class: "card" }, S.holdings.length ? h("div", { class: "scroll" }, h("table", { class: "holdings" },
-      h("thead", {}, h("tr", {}, ["Account", "Held by", "Amount", "Protected", "Not protected"].map((t, i) => h("th", { class: i > 1 ? "right" : null }, t)),
-        h("th", { "data-tip": "The bank's own strength, 1 to 10" }, "Bank"), h("th", { "data-tip": "This money's safety once FSCS cover is counted" }, "Your money"))),
-      h("tbody", {}, S.holdings.map(holdingRow))))
+      h("thead", {}, h("tr", {}, ["Account", "Held by", "Rate and access", "Amount", "Protected", "Not protected"].map((t, i) => h("th", { class: i > 2 ? "right" : null }, t)),
+        h("th", { "data-tip": "The bank's own strength, 1 to 10" }, "Bank"), h("th", { "data-tip": "This money's safety once FSCS cover is counted" }, "Your money"), h("th", {}, h("span", { class: "sr" }, "Edit or delete")))),
+      h("tbody", {}, S.holdings.map(holdingRow))), h("p", { class: "soft small", style: { "margin-top": "12px" } }, "Click any detail to change it, or × to remove it. Protected, not protected and the scores are worked out for you."))
       : h("div", { class: "stack" }, h("p", { class: "soft" }, "No accounts yet. Add each bank account you have or are thinking about, and who holds it."),
         h("div", {}, h("button", { class: "btn main", onclick: () => holdingDialog() }, "Add account")))))];
 }
 function holdingRow(x) {
   const c = S.assessment.holdings[x.id], b = bank(x.bank_id);
   const near = x.rate && c.exposed < 1 && ["bank", "society"].includes(b.type) && nearLimit(x);
-  return h("tr", {}, h("td", {}, h("button", { class: "linkish", onclick: () => holdingDialog(x) }, b.name), h("div", { class: "soft small" },
-    [x.label, x.rate != null && x.rate + "%", x.access === "fixed" ? "Fixed" + (x.maturity ? " to " + nice(x.maturity) : "") : x.access === "notice" ? "Notice account" : null].filter(Boolean).join(" · "),
-    x.thb && [" ", h("span", { class: "tag" }, "Temporary high balance")], near && [" ", h("span", { class: "tag warn", "data-tip": "A year's interest would take this over the FSCS limit" }, "Close to limit")])),
-  h("td", {}, person(x.owner)),
-  h("td", { style: { width: "150px" } }, moneyBox({ value: x.amount.toLocaleString("en-GB"), "aria-label": `Amount at ${b.name}`, onchange: e => act(() => api("POST", "holding/" + x.id, { ...x, amount: amountOf(e.target.value) })) })),
+  const save = d => act(() => api("POST", "holding/" + x.id, { ...x, ...d }));
+  const input = (value, more) => h("input", { value: value ?? "", ...more });
+  return h("tr", {}, h("td", {}, inline("Bank", h("b", {}, b.name), () => bankOptions(x.bank_id), v => v && save({ bank_id: v })), h("div", { class: "soft small" },
+    inline("Label", x.label, () => input(x.label, { maxlength: 80, placeholder: "e.g. Easy access saver" }), v => save({ label: v }), () => save({ label: "" })),
+    x.thb && [" ", h("button", { class: "tag inline", onclick: () => holdingDialog(x) }, "Temporary high balance"), h("button", { class: "cross", "aria-label": "Remove temporary high balance", onclick: () => confirm("Stop counting temporary high balance cover for this account?") && save({ thb: false }) }, "×")], near && [" ", h("span", { class: "tag warn", "data-tip": "A year's interest would take this over the FSCS limit" }, "Close to limit")])),
+  h("td", {}, inline("Held by", person(x.owner), () => select([["a", person("a")], ["b", person("b")], ["joint", "Joint"]], x.owner), v => save({ owner: v }))),
+  h("td", {}, inline("Rate", x.rate != null && x.rate + "%", () => input(x.rate, { inputmode: "decimal", style: { width: "80px" } }), v => save({ rate: v.replace("%", "").trim() }), () => save({ rate: null })), h("div", {}, inline("Access", { easy: "Easy access", notice: "Notice", fixed: "Fixed term" }[x.access], () => select([["easy", "Easy access"], ["notice", "Notice"], ["fixed", "Fixed term"]], x.access), v => v === "fixed" ? holdingDialog({ ...x, access: v }) : save({ access: v }))),
+    x.access === "fixed" && h("div", { class: "small" }, h("button", { class: "inline soft", onclick: () => holdingDialog(x) }, x.maturity ? "Ends " + nice(x.maturity) : "+ End date"))),
+  h("td", { style: { "min-width": "128px" } }, moneyBox({ value: x.amount.toLocaleString("en-GB"), "aria-label": `Amount at ${b.name}`, onchange: e => act(() => api("POST", "holding/" + x.id, { ...x, amount: amountOf(e.target.value) })) })),
   h("td", { class: "num right" }, gbp(x.amount - c.exposed)), h("td", { class: "num right" }, c.exposed > 0.5 ? h("b", {}, gbp(c.exposed)) : "£0"),
-  h("td", {}, chip(b.result.score, b.result.band)), h("td", {}, x.amount ? chip(c.risk) : ""));
+  h("td", {}, chip(b.result.score, b.result.band)), h("td", {}, x.amount ? chip(c.risk) : ""),
+  h("td", { class: "tools" }, h("button", { class: "btn plain slim", "aria-label": `Edit ${b.name}`, onclick: () => holdingDialog(x) }, "Edit"), h("button", { class: "btn plain danger slim", "aria-label": `Delete ${b.name}`, onclick: () => confirm(`Delete this ${b.name} account from the app?`) && act(() => api("DELETE", "holding/" + x.id), "Account deleted") }, "Delete")));
+}
+/* A value that turns into a box when clicked. Enter or leaving the box saves, Escape cancels. */
+function inline(name, shown, control, save, clear) {
+  const show = h("button", { class: "inline" + (shown ? "" : " soft"), "aria-label": shown ? `Change ${name.toLowerCase()}` : null, onclick: () => {
+    const box = control(), before = box.value;
+    let over = false;
+    const end = keep => { if (over) return; over = true; if (keep && box.value !== before) save(box.value); wrap.replaceChildren(...normal); };
+    box.setAttribute("aria-label", name); box.classList.add("inbox");
+    box.onkeydown = e => { if (e.key === "Enter" && box.tagName === "INPUT") end(true); if (e.key === "Escape") { end(false); show.focus(); } };
+    box.onblur = () => end(true);
+    if (box.tagName === "SELECT") box.onchange = () => end(true);
+    wrap.replaceChildren(box); box.focus(); box.select?.();
+  } }, shown || `+ ${name}`);
+  const normal = [show, shown && clear && h("button", { class: "cross", "aria-label": `Remove ${name.toLowerCase()}`, "data-tip": `Remove ${name.toLowerCase()}`, onclick: clear }, "×")].filter(Boolean);
+  const wrap = h("span", { class: "inwrap" }, normal);
+  return wrap;
 }
 function nearLimit(x) {
   return (x.owner === "joint" ? ["a", "b"] : [x.owner]).some(o => (S.assessment.people[o] || []).some(r => r.licence === S.assessment.holdings[x.id].licence && r.total + x.amount / (x.owner === "joint" ? 2 : 1) * x.rate / 100 > S.rules.limit));
@@ -639,11 +660,11 @@ async function poll() {
   clearTimeout(polling);
   if (S && !document.hidden) {
     try {
-      const r = await api("GET", "rev"), busy = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || $("#dialog").open || $(":popover-open") || !!$("form.card [name=title]")?.value;
-      if (!busy && (r.rev !== S.rev || JSON.stringify(r.progress) !== JSON.stringify(S.progress))) await load();
+      const r = await api("GET", "rev"), busy = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || $("#dialog").open || $(":popover-open") || [...document.querySelectorAll("main form input:not([type=hidden],[type=checkbox]), main input[type=search]")].some(i => i.value && i.value !== i.defaultValue && !["repo", "branch"].includes(i.name) && document.activeElement === i || ["title", "postcode"].includes(i.name) && i.value);
+      if (!busy && (r.rev !== S.rev || JSON.stringify(r.progress) !== JSON.stringify(S.progress) || r.homes_busy !== S.homes.busy)) await load();
     } catch { /* offline: try again next time */ }
   }
-  polling = setTimeout(poll, S?.progress ? 2000 : 8000);
+  polling = setTimeout(poll, S?.progress || S?.homes.busy ? 2000 : 8000);
 }
 
 // ---- tooltips for anything with data-tip

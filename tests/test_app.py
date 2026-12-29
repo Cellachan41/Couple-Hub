@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -15,7 +16,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import app as web  # noqa: E402
 import engine  # noqa: E402
+import performance  # noqa: E402
 import pillar3  # noqa: E402
+import schools  # noqa: E402
 import sources  # noqa: E402
 import updater  # noqa: E402
 
@@ -168,6 +171,68 @@ class Reports(unittest.TestCase):
             self.assertEqual(sources.period_of(t), want, t)
 
 
+class Results(unittest.TestCase):
+    schools = [{"urn": 1, "lae": "2011111"}, {"urn": 2, "lae": "2012222", "private": True}]
+
+    def file(self, rows):
+        keys = list(dict.fromkeys(k for r in rows for k in r))
+        return "\n".join([",".join(keys)] + [",".join(str(r.get(k, "z")) for k in keys) for r in rows]).encode()
+
+    def gcse(self, urn, lae, y, em5):
+        return {"breakdown_topic": "Total", "school_urn": urn, "school_laestab": lae, "time_period": y, "engmath_95_percent": em5,
+                **{k: "z" for k in ("attainment8_average", "engmath_94_percent", "progress8_average", "progress8_lower_95_ci", "progress8_upper_95_ci", "pupil_count")}}
+
+    def test_gcse(self):
+        out = {}
+        raw = self.file([self.gcse(1, "2011111", 202526, 61.5), self.gcse(99, "2011111", 202425, 50), self.gcse(99, "2011111", 202526, 1),
+                         self.gcse(1, "2011111", 202324, "c"), self.gcse(2, "2012222", 202526, 0)])
+        performance.key_stage_4(raw, performance.Match(self.schools), out)
+        self.assertEqual(out["1"]["k4"]["years"], {"2026": {"em5": 61.5}, "2025": {"em5": 50}, "2024": {}})    # its own row beats the old school's
+        self.assertTrue(out["1"]["k4"]["earlier"])
+        self.assertNotIn("2", out)              # private GCSE figures mislead, so they are never kept
+
+    def test_ofsted_systems(self):
+        new = performance.inspection({"Inspection start date": "23/06/2026", "Achievement": "Needs attention", "Inclusion": "Strong standard", "Safeguarding standards": "Met",
+                                      "Early years (where applicable)": "Not applicable", "Most recent category of concern": "SM"})
+        self.assertEqual((new["when"], new["card"], new["safe"], new["concern"]), ("2026-06-23", {"Inclusion": "Strong standard", "Achievement": "Needs attention"}, True, "In special measures"))
+        old = {"Inspection start date": "NULL", "Inspection start date of latest OEIF graded inspection": "08/06/2022", "Latest OEIF overall effectiveness": "Not judged",
+               "Latest OEIF quality of education": "2", "Latest OEIF sixth form provision (where applicable)": "9", "Date of latest ungraded inspection": "01/02/2024",
+               "Ungraded inspection overall outcome": "School remains Good (Concerns) - S5 Next"}
+        got = performance.inspection(old)
+        self.assertEqual(got["old"], {"Quality of education": "Good"})
+        self.assertEqual(got["visit"]["outcome"], "School remains Good (Concerns)")
+        self.assertNotIn("visit", performance.inspection({**old, "Date of latest ungraded inspection": "01/02/2020"}))
+        self.assertEqual(performance.inspection({"Inspection start date": "NULL"}), {})
+
+    def test_failed_download_keeps_the_old_figures(self):
+        old = {"files": {"k4": "x"}, "averages": {"k4": {"England": {}}}, "ofsted": {"state": "2026-11-30"}, "schools": {"1": {"k4": {"years": {}}, "ofsted": {"when": "2022-01-01"}}, "77": {"k4": {}}}}
+        with mock.patch.object(performance.sources, "fetch", side_effect=OSError("offline")):
+            new, problems = performance.build(self.schools, old)
+        self.assertEqual((new["schools"], new["files"]["k4"], new["ofsted"], len(problems)), ({"1": old["schools"]["1"]}, "x", old["ofsted"], 4))
+
+
+class Schools(unittest.TestCase):
+    def test_map_position(self):
+        lat, lon = schools.to_latlon(527397, 184510)        # postcodes.io gives 51.545116, -0.164182 for NW3 3EL
+        self.assertAlmostEqual(lat, 51.545116, 4)
+        self.assertAlmostEqual(lon, -0.164182, 4)
+
+    def test_stages(self):
+        for ages, want in {(3, 11): "np", (4, 7): "p", (7, 13): "p", (11, 16): "s", (13, 18): "sx", (10, 18): "sx", (4, 18): "psx", (16, 19): "x", (3, 5): "n"}.items():
+            self.assertEqual(schools.stages(*ages, sixth=True), want, ages)
+
+    def test_school_day_is_a_tuesday_a_week_or_more_away(self):
+        for d in range(1, 9):
+            day = schools.school_day(date(2027, 1, d))
+            self.assertEqual(day.weekday(), 1)
+            self.assertGreaterEqual((day - date(2027, 1, d)).days, 7)
+
+    def test_bad_postcodes_never_leave_the_computer(self):
+        with mock.patch.object(schools.sources, "fetch", side_effect=AssertionError("should not be called")):
+            for bad in ("", "N1", "hello", "N1 9GU/../x"):
+                self.assertRaises(ValueError, schools.find_postcode, bad)
+
+
 class Safety(unittest.TestCase):
     def test_private_addresses_refused(self):
         for u in ("http://127.0.0.1/x", "http://192.168.1.1/", "file:///c:/x", "http://localhost:8765/", "ftp://example.com"):
@@ -286,6 +351,27 @@ class Server(unittest.TestCase):
         i = json.loads(body)["id"]
         self.assertTrue(next(t for t in self.app.store.items("todo") if t["id"] == i)["deadline"])
         self.assertEqual(self.call("DELETE", f"/api/todo/{i}")[0], 200)
+
+    def test_shortlist_and_journeys(self):
+        places = {"N19GU": {"postcode": "N1 9GU", "lat": 51.534, "lon": -0.125, "area": "Islington"}}
+        trip = {"transit": {"min": 20, "how": "bus 73", "changes": 0}, "walk": None, "at": "2026-12-29"}
+        urn = self.app.schools()["schools"][0]["urn"]
+        with mock.patch.object(schools, "find_postcode", lambda v: places[v.replace(" ", "")]), mock.patch.object(schools, "journey", lambda a, b: trip):
+            place = json.loads(self.call("POST", "/api/place", {"postcode": "N1 9GU", "title": "Flat"})[1])["id"]
+            mine = json.loads(self.call("POST", "/api/school", {"urn": urn, "status": "nonsense"})[1])["id"]
+            self.assertEqual(self.call("POST", "/api/school", {"urn": urn})[0], 400)       # already there
+            self.assertEqual(self.call("POST", "/api/school", {"urn": 1})[0], 400)
+            for _ in range(100):
+                if f"N1 9GU|{urn}" in self.app.homes()["travel"] and not self.app.homes()["busy"]:
+                    break
+                time.sleep(.02)
+        got = json.loads(self.call("GET", "/api/state")[1])["homes"]
+        self.assertEqual(got["travel"][f"N1 9GU|{urn}"]["transit"]["min"], 20)
+        self.assertEqual(got["shortlist"][0]["status"], "considering")
+        self.assertEqual(self.call("POST", f"/api/place/{place}", {"postcode": "n19gu", "title": "Renamed"})[0], 200)   # no lookup needed
+        self.call("DELETE", f"/api/place/{place}"); self.call("DELETE", f"/api/school/{mine}")
+        with mock.patch.object(web.Handler, "is_local", lambda s: False):
+            self.assertEqual(self.call("GET", "/api/schools")[0], 401)
 
     def test_calendar_file(self):
         self.call("POST", "/api/event", {"title": "Viewing, 2 High St", "date": "2027-01-10", "time": "14:30", "repeat": "weekly"})

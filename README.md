@@ -18,7 +18,7 @@ The Appearance tab has the themes and fonts. The choice is kept on each device, 
 
 ## Updates
 
-1. Put these files in a **public** GitHub repository. `data/`, which holds your accounts, is left out by `.gitignore`. Never add it.
+1. Put these files in a **public** GitHub repository. `data/`, which holds your accounts, is left out by `.gitignore` when you use git. The upload page on the GitHub website ignores that file, so never drag in the folder you run the app from.
 2. In Settings > Updates, enter the repository as `owner/name`.
 3. To release an update, push your changes with a higher number in `VERSION`, then press **Check for updates**.
 
@@ -32,6 +32,12 @@ You can also install from a zip file. Each update has to pass a self-test first,
 | S&P, Moody's and Fitch ratings | [bankcreditratings.co.uk/data](https://bankcreditratings.co.uk/data), an independent free dataset |
 | Share prices (shown, not scored) | Yahoo Finance, through an unofficial address that may change |
 | News | Bank of England and FCA news feeds |
+| London schools | [Get Information About Schools](https://get-information-schools.service.gov.uk/), Open Government Licence |
+| Exam results | Department for Education, [Explore Education Statistics](https://explore-education-statistics.service.gov.uk/), Open Government Licence |
+| Inspections | [Ofsted](https://www.gov.uk/government/organisations/ofsted) management information, Open Government Licence |
+| Postcode locations | [postcodes.io](https://postcodes.io/) |
+| Journey times | Transport for London journey planner. Powered by TfL Open Data |
+| Map | [MapLibre](https://maplibre.org/) (BSD licence, in `static/vendor`), [OpenFreeMap](https://openfreemap.org/), © OpenMapTiles, data from OpenStreetMap |
 
 FSCS rules, bank mergers and the starting figures were checked on 29 December 2026. Mergers, brands that share a licence, and FSCS limits are part of the app itself (`banks.json`, `engine.py`), so a change to those needs an update.
 
@@ -42,6 +48,8 @@ The 1 to 10 ratings are this app's own arithmetic, explained on the Banks page. 
 | File | Job |
 |---|---|
 | `engine.py` | Scoring and FSCS sums, with every weight and limit at the top |
+| `performance.py`, `performance.json` | Exam results and Ofsted inspections |
+| `schools.py`, `schools.json` | School list, postcodes and journey times |
 | `banks.json` | Bank list, shared licences, mergers, report locations |
 | `sources.py`, `pillar3.py` | Fetching data and reading reports |
 | `app.py`, `store.py` | Web server and storage |
