@@ -12,7 +12,8 @@ function h(tag, attrs, ...kids) {
   const el = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
-    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    if (k === "card") { el.card = v; el.dataset.tip = ""; }      // a function that builds a fuller tooltip
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (k === "style" && typeof v === "object") for (const [p, x] of Object.entries(v)) el.style.setProperty(p, x);
     else if (["value", "checked", "disabled", "selected"].includes(k)) el[k] = v;
     else el.setAttribute(k, v === true ? "" : ["placeholder", "aria-label", "data-tip", "label", "title"].includes(k) ? tr(v) : v);
@@ -113,6 +114,7 @@ const moneyBox = attrs => h("span", { class: "money" }, h("input", { inputmode: 
 
 function openDialog(content) {
   const d = $("#dialog");
+  hideTip();
   d.replaceChildren(content);
   if (!d.open) d.showModal();
   d.scrollTop = 0;
@@ -139,6 +141,7 @@ function formDialog(title, fields, save, { remove, wide, button = "Save" } = {})
 const PAGES = [["overview", "Overview"], ["accounts", "Accounts"], ["banks", "Banks"], ["homes", "Homes & schools"], ["calendar", "Calendar"], ["todo", "To-do"], ["appearance", "Appearance"], ["settings", "Settings"]];
 function render() {
   if (!S) return;
+  setTimeout(() => tipFor && !tipFor.isConnected && hideTip());
   if (!PAGES.some(p => p[0] === ui.page)) ui.page = "overview";
   const open = S.todos.filter(t => !t.done).length;
   const page = { overview, accounts, banks, homes, calendar, todo, appearance, settings }[ui.page]();
@@ -671,7 +674,7 @@ async function poll() {
   clearTimeout(polling);
   if (S && !document.hidden) {
     try {
-      const r = await api("GET", "rev"), busy = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || $("#dialog").open || $(":popover-open") || [...document.querySelectorAll("main form input:not([type=hidden],[type=checkbox]), main input[type=search]")].some(i => i.value && i.value !== i.defaultValue && !["repo", "branch"].includes(i.name) && document.activeElement === i || ["title", "postcode"].includes(i.name) && i.value);
+      const r = await api("GET", "rev"), busy = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName) || $("#dialog").open || tipFor?.card || $(":popover-open") || [...document.querySelectorAll("main form input:not([type=hidden],[type=checkbox]), main input[type=search]")].some(i => i.value && i.value !== i.defaultValue && !["repo", "branch"].includes(i.name) && document.activeElement === i || ["title", "postcode"].includes(i.name) && i.value);
       if (!busy && (r.rev !== S.rev || JSON.stringify(r.progress) !== JSON.stringify(S.progress) || r.homes_busy !== S.homes.busy)) await load();
     } catch { /* offline: try again next time */ }
   }
@@ -679,20 +682,25 @@ async function poll() {
 }
 
 // ---- tooltips for anything with data-tip
+let tipFor = null;
+const hideTip = () => { tipFor = null; $("#tip").hidden = true; };
 function tip(e) {
   const el = e.target.closest?.("[data-tip]"), t = $("#tip");
+  if (el?.card && e.pointerType === "touch") return;
   t.hidden = !el;
-  if (!el) return;
+  if (!el) { tipFor = null; return; }
   ($("#dialog").open ? $("#dialog") : document.body).append(t);
-  t.textContent = el.dataset.tip;
-  const r = el.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top;
+  if (el !== tipFor) { tipFor = el; t.className = el.card ? "facts-tip" : ""; t.replaceChildren(el.card ? el.card() : el.dataset.tip); }
+  const r = el.getBoundingClientRect(), beside = el.card && r.left > t.offsetWidth + 24;      // a school's card sits beside its list, not over it
+  if (beside) { t.style.left = r.left - t.offsetWidth - 12 + "px"; t.style.top = Math.max(8, Math.min(r.top, innerHeight - t.offsetHeight - 8)) + "px"; return; }
+  const x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top;
   t.style.left = Math.max(8, Math.min(x + 12, innerWidth - t.offsetWidth - 8)) + "px";
-  t.style.top = (y - t.offsetHeight - 12 < 4 ? y + 18 : y - t.offsetHeight - 12) + "px";
+  t.style.top = Math.max(8, y - t.offsetHeight - 12 < 4 ? Math.min(y + 18, innerHeight - t.offsetHeight - 8) : y - t.offsetHeight - 12) + "px";
 }
 document.addEventListener("pointermove", tip);
 document.addEventListener("focusin", tip);
-document.addEventListener("focusout", () => $("#tip").hidden = true);
-$("#dialog").addEventListener("close", () => { document.body.append($("#tip")); $("#tip").hidden = true; });
+document.addEventListener("focusout", hideTip);
+$("#dialog").addEventListener("close", () => { document.body.append($("#tip")); hideTip(); });
 window.addEventListener("hashchange", () => { const p = location.hash.slice(1); if (p !== ui.page) { ui.page = p; render(); } });
 
 load().then(poll).catch(e => { if (e.message !== "signed out") $("#app").replaceChildren(h("p", { class: "login" }, "Can't reach the app. Check its window is still open, then reload this page.")); else poll(); });

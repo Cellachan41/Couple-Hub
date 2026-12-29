@@ -286,9 +286,14 @@ class Fees(unittest.TestCase):
         for words, want in (("Termly fees for 2026/27 Junior School £8,186 inc VAT Senior School £10,020 inc VAT Registration fee £240 Acceptance deposit of £4,000", (8186, 10020, "inc")),
                             ("Termly Fee - excluding VAT £9,025 £8,055 Yearly Fee - excluding VAT £27,075 £24,165", (9666, 10830, "ex")),
                             ("Prep £6,500 + VAT = £7,800 a term, £19,500 + VAT = £23,400 per annum", (7800, 7800, "inc")),
-                            ("Fees are £30,000 per annum including VAT", (10000, 10000, "inc")), ("Tuition £7,200 per term", (7200, 7200, "unknown"))):
+                            ("Fees are £30,000 per annum including VAT", (10000, 10000, "inc")), ("Tuition £7,200 per term", (7200, 7200, "unknown")),
+                            ("September fees are £8,717 per term excluding VAT. The table below is including VAT.", (10460, 10460, "ex")),
+                            ("Junior School: £8,220 per term Senior School: £9,190 per term The fees listed above are without VAT.", (9864, 11028, "ex")),
+                            ("Termly Annual VAT (20%) Annual (inc. VAT) £11,400 £34,200 £6,840 £41,040", (13680, 13680, "inc")),
+                            ("Per annum (exc. VAT) Per annum (inc. VAT) £25,750 £30,900 £30,485 £36,582 Lunch £2,040", (10300, 12194, "inc"))):
             self.assertEqual(tuple(fees.read(words).values()), want, words)
         self.assertIsNone(fees.read("Lunch £310 a term. Deposit £5,000"))
+        self.assertIsNone(fees.read("Termly fees are £21,990 (inclusive of VAT) including board"))
 
     def test_link(self):
         page = '<a href="/pay">Pay fees</a><a href="/f.pdf">Fees</a><a href="/admissions/fees/"><b>School Fees</b></a><a href="/news">News</a>'

@@ -39,8 +39,13 @@ class Store:
         row = self._run("SELECT value FROM kv WHERE key=?", (key,), False).fetchone()
         return json.loads(row[0]) if row else default
 
-    def set(self, key, value):
-        self._run("INSERT OR REPLACE INTO kv VALUES (?,?)", (key, json.dumps(value)))
+    def set(self, key, value, quiet=False):
+        """quiet: do not tell the open screens that something changed."""
+        with self.lock:
+            rev = self.rev
+            self._run("INSERT OR REPLACE INTO kv VALUES (?,?)", (key, json.dumps(value)))
+            if quiet:
+                self.rev = rev
 
     # holdings, to-dos, events and custom banks are all small records of one "kind"
     def items(self, kind):

@@ -330,6 +330,7 @@ class App:
                 got, more = self.newest(schools.SEED), self.newest(performance.SEED)
                 for s in got["schools"]:
                     s.update(more["schools"].get(str(s["urn"]), {}))
+                    s["web"] = schools.WEBSITES.get(s["urn"]) or s.get("web")
                 for kind, years in self.store.get("isc", {}).items():
                     for y, figures in years.items():
                         for s in got["schools"]:
@@ -349,7 +350,7 @@ class App:
         return {"places": self.store.items("place"), "shortlist": self.store.items("school"), "travel": self.store.get("travel", {}),
                 "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state"),
                 "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": {k: self.settings().get("weights", {}).get(k, w) for k, w in WEIGHTS.items()}, "weights_start": WEIGHTS, "press": PRESS,
-                "fees": self.store.get("fees", {}), "reports": self.store.items("report")}
+                "fees": {k: f for k, f in self.store.get("fees", {}).items() if f.get("v") == fees.READER}, "reports": self.store.items("report")}
 
     def _pairs(self):
         """Every home and shortlisted school that has no journey time yet."""
@@ -387,6 +388,8 @@ class App:
         if not s or not s.get("private") or not s.get("web"):
             return None
         old = self.store.get("fees", {}).get(key)
+        if old and old.get("v") != fees.READER:
+            old = None
         if old and not again and (date.today() - date.fromisoformat(old["at"])).days < (30 if "lo" in old else 7):
             return old
         got = fees.find(s["web"])
@@ -394,7 +397,7 @@ class App:
             have = self.store.get("fees", {})
             if "lo" in got or "lo" not in (old or {}):       # a page that fails today does not wipe out good figures
                 have[key] = got
-                self.store.set("fees", have)
+                self.store.set("fees", have, quiet=True)      # the page that asked fills it in; no need to redraw every screen
         return have[key]
 
     def add_places(self, words):

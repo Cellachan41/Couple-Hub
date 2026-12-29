@@ -102,7 +102,7 @@ function drawResults() {
   const by = SORTS[H.filters.sort];
   if (by) found.sort((a, b) => (by(b[0]) ?? -1) - (by(a[0]) ?? -1));
   box.replaceChildren(h("p", { class: "soft small", role: "status" }, found.length ? `${found.length.toLocaleString("en-GB")} school${found.length === 1 ? "" : "s"}${found.length > 40 ? (by ? ", top 40 shown" : home() ? `, nearest 40 to ${home().title} shown` : ", nearest 40 to the middle of the map shown") : ""}` : "No schools match. Try fewer filters."),
-    h("ul", { class: "list" }, found.slice(0, 40).map(([s, d]) => h("li", {}, h("span", { class: "rated" }, rate(s).score != null ? chip(rate(s).score, "Rating out of 10") : s.special ? null : h("span", { class: "score none", "data-tip": "Too little is published to rate this school" }, "–")), h("span", { class: "grow" }, h("button", { class: "linkish key", style: { "--k": `var(--${kindOf(s)})` }, onclick: () => schoolDialog(s.urn) }, s.name),
+    h("ul", { class: "list" }, found.slice(0, 40).map(([s, d]) => h("li", { card: () => factCard(s) }, h("span", { class: "rated" }, rate(s).score != null ? chip(rate(s).score) : s.special ? null : h("span", { class: "score none" }, "–")), h("span", { class: "grow" }, h("button", { class: "linkish key", style: { "--k": `var(--${kindOf(s)})` }, onclick: () => schoolDialog(s.urn) }, s.name),
       h("div", { class: "soft small" }, [ages(s), typeText(s), s.sex !== "mixed" && sexText(s), s.faith, home() && d.toFixed(1) + " miles"].filter(Boolean).join(" · ")), h("div", { class: "soft small" }, [ofstedShort(s), headline(s)].filter(Boolean).join(" · "))), star(s)))));
   H.found = found.map(x => x[0]);
   drawDots();
@@ -183,18 +183,19 @@ function trip(p, urn, brief) {
   if (brief) return t.transit ? `${t.transit.min} min by public transport${t.walk != null && t.walk <= 45 ? `, ${t.walk} min on foot` : ""}` : t.walk != null ? `${t.walk} min on foot` : "No route found";
   return [h("b", {}, t.transit ? `${t.transit.min} min` : "No route found"), t.walk != null && (!t.transit || t.walk <= t.transit.min + 20) && !/^walk \d+ min$/.test(t.transit?.how || "") && ` or ${t.walk} min walk`, t.transit && h("div", { class: "soft small" }, t.transit.how)];
 }
+const STAGE_WORDS = { k2: "Age 11: ", k4: "GCSE: ", k5: "A level: " };
 function schoolDialog(urn) {
   const s = school(urn), mine = listed(urn);
   if (!s) return;
   const r = rate(s), row = (k, v) => v && h("tr", {}, h("td", { class: "soft" }, k), h("td", {}, v)), more = (t, ...kids) => h("details", {}, h("summary", {}, t), h("div", { class: "stack", style: { "margin-top": "10px" } }, kids));
-  const feeCell = h("div", {}, feeText(s, mine));
-  if (s.private && !s.special && s.web && !feesFor(s, mine)) lookUpFees(s, feeCell, mine);
+  const feeCell = feeBox(s, true);
+  if (wantsFee(s)) getFee(s);
   const shut = () => { closeDialog(); };
   formDialog(h("span", { class: "titled" }, chip(r.score), h("span", {}, s.name)), [
     h("p", { class: "soft" }, [`Ages ${s.lo}–${s.hi}`, typeText(s), sexText(s), s.boarding && "Boarding", s.faith].filter(Boolean).join(" · ")),
     s.closing && h("p", { class: "note" }, "This school is due to close."), flagged(s, mine) && h("p", { class: "note" }, "Its latest inspection found standards that were not met. Read the report before relying on the rating."),
     h("table", { class: "small" }, h("tbody", {},
-      row("Results", stagesOf(s).map(k => h("div", {}, h("span", { class: "soft" }, { k2: "Age 11: ", k4: "GCSE: ", k5: "A level: " }[k]), cell(s, k, true)))),
+      row("Results", stagesOf(s).map(k => h("div", {}, h("span", { class: "soft" }, STAGE_WORDS[k]), cell(s, k, true)))),
       row("Inspection", [ofstedShort(s) || (s.inspector === "ISI" ? "By the Independent Schools Inspectorate" : "No grades on record"), " · ", reportLink(s)]),
       s.private && row("Fees", feeCell),
       S.homes.places.length > 0 && row("Journey", S.homes.places.map(p => h("div", {}, h("span", { class: "soft" }, raw(p.title + ": ")), mine ? trip(p, urn, true) : miles(p, s).toFixed(1) + " miles"))),
@@ -220,23 +221,50 @@ function feesFor(s, x) {
 const range = (a, b) => a === b ? gbp(a) : `${gbp(a)} to ${gbp(b)}`;
 function feeText(s, x) {
   const f = feesFor(s, x);
-  if (!f) return s.web ? "Not looked up yet" : "No website on record";
+  if (!f) return !s.web ? "No website on record" : H.done?.has(s.urn) ? "Could not look up the fees" : "Looking on the school's website…";
   if (f.lo == null) return f.url ? ["The app could not read the figures. ", link(f.url, "Open the fees page")] : "No fees page found on its website";
-  return [h("b", {}, range(f.lo * 3, f.hi * 3)), " a year", h("div", { class: "soft small" }, `${range(f.lo, f.hi)} a term, ${VAT[f.vat] || VAT.unknown}. ${f.own ? (f.note ? f.note + ". " : "") + "Your figure. " : `Read automatically on ${nice(f.at)}, so check it. `}`, f.url && link(f.url, "Fees page"))];
+  return [h("b", {}, range(f.lo * 3, f.hi * 3)), ` a year, ${VAT[f.vat] || VAT.unknown}`, h("div", { class: "soft small" }, `${range(f.lo, f.hi)} a term. ${f.own ? (f.note ? f.note + ". " : "") + "Your figure. " : `Read automatically on ${nice(f.at)}, so check it. `}`, f.url && link(f.url, "Fees page"))];
 }
-async function fillFees() {      // look up fees for shortlisted private schools that have none yet, one at a time
-  H.asked ||= new Set();
-  const next = S.homes.shortlist.find(x => { const s = school(x.urn); return s?.private && s.web && x.status !== "out" && !feesFor(s, x) && !H.asked.has(x.urn); });
-  if (!next || H.filling) return;
-  H.filling = true; H.asked.add(next.urn);
-  try { S.homes.fees[next.urn] = (await api("POST", "fees", { urn: next.urn })).fees; } catch { /* shown as not looked up */ }
-  H.filling = false;
-  if (ui.page === "homes") { if (!$("#dialog").open && !document.activeElement?.matches("input, textarea, select")) render(); else fillFees(); }
+// Looking fees up: each school's own site is asked once, a few schools at a time, and every place showing that fee is then filled in
+const wantsFee = s => s?.private && !s.special && s.web && !feesFor(s, listed(s.urn)) && !(H.asked ||= new Set()).has(s.urn);
+async function getFee(s) {
+  H.asked.add(s.urn);
+  try { S.homes.fees[s.urn] = (await api("POST", "fees", { urn: s.urn })).fees; } catch { /* shown as not found */ }
+  (H.done ||= new Set()).add(s.urn);
+  for (const box of document.querySelectorAll(`[data-fee="${s.urn}"]`)) box.replaceWith(feeBox(s, box.dataset.full));
 }
-async function lookUpFees(s, box, mine) {
-  box.textContent = tr("Looking on the school's website…");
-  try { const r = await api("POST", "fees", { urn: s.urn }); S.homes.fees[s.urn] = r.fees; box.replaceChildren(...[feeText(s, mine)].flat(9).map(x => x.nodeType ? x : tr(String(x || "")))); }
-  catch { box.textContent = tr("Could not look up the fees"); }
+async function fillFees() {
+  H.filling ||= 0;
+  while (H.filling < 3) {
+    const s = ui.page === "homes" && [...S.homes.shortlist.filter(x => x.status !== "out").map(x => school(x.urn)), ...(H.topShown || [])].find(wantsFee);
+    if (!s) return;
+    H.filling++;
+    getFee(s).finally(() => { H.filling--; fillFees(); });
+  }
+}
+function feeBox(s, full) {      // full: with the termly figure and where it came from; otherwise just the yearly figure
+  return h("div", { "data-fee": s.urn, "data-full": full ? "1" : null }, full ? feeText(s, listed(s.urn)) : yearFee(s));
+}
+const vatWords = f => f.vat === "none" ? "no VAT" : f.vat === "unknown" ? "VAT not stated" : "including VAT";
+function yearFee(s) {
+  const f = feesFor(s, listed(s.urn));
+  if (!s.private) return "No fees";
+  if (f?.lo != null) return [h("b", {}, range(f.lo * 3, f.hi * 3)), h("div", { class: "soft small" }, vatWords(f))];
+  if (!s.web) return "No website on record";
+  if (!f) return H.asked?.has(s.urn) && H.done?.has(s.urn) ? link(s.web, "See the school's website") : "Looking…";
+  return f.url ? link(f.url, "See the fees page") : link(s.web, "See the school's website");
+}
+function factCard(s) {      // what appears when the mouse rests on a school
+  const r = rate(s), x = listed(s.urn), row = (k, v) => v && h("tr", {}, h("td", { class: "soft" }, k), h("td", {}, v));
+  if (wantsFee(s)) setTimeout(() => tipFor?.isConnected && $("#tip [data-fee]")?.dataset.fee === String(s.urn) && wantsFee(s) && getFee(s), 500);      // not while the mouse is only passing over
+  return h("div", { class: "stack tight" }, h("div", { class: "titled" }, chip(r.score), h("b", {}, s.name)),
+    h("div", { class: "soft" }, [ages(s), typeText(s), sexText(s), s.boarding && "Boarding", s.faith].filter(Boolean).join(" · ")),
+    h("table", {}, h("tbody", {},
+      row("Results", stagesOf(s).length ? stagesOf(s).map(k => h("div", {}, h("span", { class: "soft" }, STAGE_WORDS[k]), cell(s, k, true))) : "No official results are published for this school."),
+      row("Inspection", ofstedShort(s) || (s.inspector === "ISI" ? "By the Independent Schools Inspectorate" : "No grades on record")),
+      s.private && row("Fees a year", feeBox(s)),
+      S.homes.places.length > 0 && row("Journey", S.homes.places.map(p => h("div", {}, h("span", { class: "soft" }, raw(p.title + ": ")), x ? trip(p, s.urn, true) : miles(p, s).toFixed(1) + " miles"))))),
+    (s.closing || flagged(s, x)) && h("div", { class: "tag warn wrap" }, s.closing ? "This school is due to close." : "Its latest inspection found standards that were not met"));
 }
 
 // ---- results and inspections
@@ -405,9 +433,11 @@ function topCard() {
   const f = H.top ||= { stage: "s", type: "", n: 20 }, set = (k, v) => { f[k] = v; if (k !== "n") f.n = 20; render(); };
   const list = H.list.filter(s => !s.special && has(s, f.stage) && (!f.type || (f.type === "private") === isPrivate(s))).map(s => [s, rate(s)]).filter(x => x[1].raw != null).sort((a, b) => b[1].raw - a[1].raw || a[0].name.localeCompare(b[0].name));
   let place = 0, last;
+  H.topShown = list.slice(0, f.n).map(x => x[0]);
+  setTimeout(fillFees);
   return h("section", { class: "card stack" }, h("div", { class: "row between" }, h("h2", {}, "Top-rated schools in London"), h("div", { class: "row" }, seg(TOP_FOR, f.stage, v => set("stage", v), "Age"), seg([["", "All"], ["state", "State"], ["private", "Private"]], f.type, v => set("type", v), "Type"))),
-    h("p", { class: "soft small" }, `${list.length.toLocaleString("en-GB")} schools have enough published results to rate. This list covers all of London and ignores the map and filters. `, f.stage === "p" ? "Private primary and prep schools publish no official results, so they are not rated." : "Schools that choose pupils by ability tend to rank higher."),
-    list.length > 0 && h("div", { class: "scroll" }, h("table", { class: "top" }, h("tbody", {}, list.slice(0, f.n).map(([s, r], i) => { if (r.score !== last) { place = i + 1; last = r.score; } return h("tr", {}, h("td", { class: "num soft right" }, place), h("td", {}, chip(r.score)), h("td", {}, h("button", { class: "linkish key", style: { "--k": `var(--${kindOf(s)})` }, onclick: () => schoolDialog(s.urn) }, s.name), h("div", { class: "soft small" }, [s.borough, typeText(s), s.sex !== "mixed" && sexText(s), `based on ${r.known.length} of ${r.parts.length}`].filter(Boolean).join(" · "))), h("td", { class: "soft small not-phone" }, headline(s)), h("td", { class: "right" }, star(s))); })))),
+    h("p", { class: "soft small" }, `${list.length.toLocaleString("en-GB")} schools have enough published results to rate. This list covers all of London and ignores the map and filters. `, f.stage === "p" ? "Private primary and prep schools publish no official results, so they are not rated." : "Schools that choose pupils by ability tend to rank higher.", f.type !== "state" && f.stage !== "p" && " Fees are three terms of day fees, with VAT included unless marked. They are read automatically from each school's website, so check them there."),
+    list.length > 0 && h("div", { class: "scroll" }, h("table", { class: "top" }, h("thead", { class: "not-phone" }, h("tr", {}, h("th", {}), h("th", {}, "Rating"), h("th", {}, "School"), h("th", {}, "Results"), h("th", {}, "Fees a year"), h("th", {}))), h("tbody", {}, list.slice(0, f.n).map(([s, r], i) => { if (r.score !== last) { place = i + 1; last = r.score; } return h("tr", { card: () => factCard(s) }, h("td", { class: "num soft right" }, place), h("td", {}, chip(r.score)), h("td", {}, h("button", { class: "linkish key", style: { "--k": `var(--${kindOf(s)})` }, onclick: () => schoolDialog(s.urn) }, s.name), h("div", { class: "soft small" }, [s.borough, typeText(s), s.sex !== "mixed" && sexText(s), `based on ${r.known.length} of ${r.parts.length}`].filter(Boolean).join(" · ")), s.private && h("div", { class: "small only-phone" }, feeBox(s))), h("td", { class: "soft small not-phone" }, headline(s)), h("td", { class: "small not-phone" }, s.private ? feeBox(s) : h("span", { class: "soft" }, "No fees")), h("td", { class: "right" }, star(s))); })))),
     h("div", { class: "row" }, list.length > f.n && h("button", { class: "btn", onclick: () => set("n", f.n + 30) }, "Show more"), f.n > 20 && h("button", { class: "btn plain", onclick: () => set("n", 20) }, "Show fewer")), weightsPanel());
 }
 
@@ -421,7 +451,7 @@ function shortlistCard() {
         h("tbody", {}, row("Status", (s, x) => select(STATUS, x.status, { "aria-label": "Status of " + s.name, onchange: e => act(() => api("POST", "school/" + x.id, { ...x, status: e.target.value })) })),
           row("Rating", s => rate(s).score != null ? h("button", { class: "linkish", onclick: () => schoolDialog(s.urn) }, chip(rate(s).score)) : h("span", { class: "soft" }, s.special ? "Not rated" : "Too little published"), "Out of 10, compared with other London schools. Published results and inspections only"),
           list.some(x => own(school(x.urn), x) != null) && row("With your marks", (s, x) => own(s, x) != null ? chip(own(s, x)) : "–", "The rating with your visit mark and publications added"),
-          list.some(x => school(x.urn).private) && row("Fees", (s, x) => s.private ? feeText(s, x) : "–"),
+          list.some(x => school(x.urn).private) && row("Fees", s => s.private ? feeBox(s, true) : "–"),
           row("Type", typeText), row("Ages", s => `${s.lo}–${s.hi}`), row("Pupils", s => [sexText(s), s.pupils && `, ${s.pupils.toLocaleString("en-GB")}`]), row("Faith", s => s.faith || "None listed"),
           row("Inspection", s => [ofstedShort(s) || (s.inspector === "ISI" ? "Inspected by ISI" : "None on record"), s.ofsted?.concern && h("div", {}, h("span", { class: "tag warn" }, s.ofsted.concern))]),
           list.some(x => school(x.urn).k2) && row("Year 6 tests", s => cell(s, "k2"), "Pupils meeting the expected standard in reading, writing and maths"),

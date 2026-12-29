@@ -24,6 +24,11 @@ BLANK = {"", "Not applicable", "Does not apply", "None", "Not recorded"}
 
 # ---- where things are -------------------------------------------------------
 
+# Websites the official register leaves out or has wrong
+WEBSITES = {102942: "https://www.stpaulsschool.org.uk", 101367: "https://www.millhill.org.uk", 101369: "https://www.kingalfred.org.uk",
+            101692: "https://www.bromleyhigh.gdst.net", 101842: "https://www.trinity-school.org"}
+
+
 def to_latlon(e, n):
     """British National Grid to the latitude and longitude that web maps use (good to about 5 metres)."""
     a, b, f0 = 6377563.396, 6356256.909, 0.9996012717
