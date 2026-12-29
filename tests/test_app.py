@@ -1,6 +1,7 @@
 """Run with: python -m unittest discover tests"""
 import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -249,6 +250,14 @@ class PrivateResults(unittest.TestCase):
         kind, year, got, missed = isc.parse(raw, self.name, self.schools)
         self.assertEqual((kind, year, missed), ("alevel", "2026", ["Highgate School"]))      # the state school is never matched, nor the Ascot namesake
         self.assertEqual({u: (v["top"], v["ab"]) for u, v in got.items()}, {"1": (70.0, 80.0), "2": (50.0, 75.0)})
+
+    def test_found_in_downloads(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, size in (("ib_1.xlsx", 1), ("ib_1 (2).xlsx", 2), ("ib_1-girls.xlsx", 1), ("gcse_1.xlsx", 0), ("alevel_1.xlsx.crdownload", 5)):
+                (Path(d) / n).write_bytes(b"x" * size)
+            os.utime(Path(d) / "ib_1.xlsx", (1, 1))
+            self.assertEqual(isc.saved(Path(d), "ib_1.xlsx").name, "ib_1 (2).xlsx")
+            self.assertEqual((isc.saved(Path(d), "gcse_1.xlsx"), isc.saved(Path(d), "alevel_1.xlsx"), isc.saved(Path(d) / "none", "ib_1.xlsx")), (None, None, None))
 
     def test_wrong_files(self):
         for raw, name in ((b"nonsense", self.name), (workbook([["Name"], ["x"]]), self.name), (workbook([self.head, ["x", "y", "z", 1, 1, 0, 0]]), "results.xlsx")):

@@ -423,6 +423,24 @@ class App:
             self._schools = None
         return {"kind": kind, "year": year, "schools": len(figures), "missed": missed}
 
+    def collect_isc(self, names):
+        """Loads the ISC files that are in the Downloads folder. Without names, looks for all of them."""
+        folder, loaded, missing, problems = isc.downloads(), [], [], []
+        for path in isc.FILES:
+            name = path.split("/")[1]
+            if names and name not in names:
+                continue
+            file = isc.saved(folder, name)
+            if not file:
+                missing.append({"name": name, "url": isc.SITE + path})
+                continue
+            try:
+                self.load_isc(file.read_bytes(), name)
+                loaded.append(name)
+            except (OSError, ValueError) as e:
+                problems.append(f"{name}: {e}")
+        return {"loaded": loaded, "missing": missing, "problems": problems}
+
     def refresh_schools(self):
         if not self.listing.acquire(blocking=False):
             return
@@ -799,6 +817,10 @@ class Handler(BaseHTTPRequestHandler):
             return {"ok": True}
         if method == "POST" and head == "places":
             return app.add_places(d.get("places"))
+        if method == "POST" and head == "collect-isc":
+            if not self.is_local():
+                raise Bad("Do this on the computer that runs the app")
+            return app.collect_isc([text(n, 100) for n in d.get("names") or []])
         if method == "POST" and head == "fees":
             return {"fees": app.find_fees(int(d.get("urn") or 0), bool(d.get("again")))}
         if head in ("holding", "todo", "event", "place", "school", "report"):

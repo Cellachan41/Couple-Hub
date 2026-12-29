@@ -4,15 +4,47 @@ Its terms allow personal use only, so the files are loaded by the person using t
 They are never shipped with the app. Schools are listed by name, with no official number, so matching is strict.
 """
 import io
+import os
 import re
+import sys
 import xml.etree.ElementTree as ET
 import zipfile
+from pathlib import Path
 
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 A_LEVEL = "Alevel_inc_Applied_and_International_Alevel_Total_"
 GCSE = "Combined_Full_and_Short_Courses_Total_"
 POINTS = {"Astar": 60, "A": 50, "B": 40, "C": 30, "D": 20, "E": 10}      # the scale the government's tables use
 IB = {7: 60, 6: 50, 5: 30, 4: 20, 3: 10}     # higher level grades as A-level points, matched through the UCAS tariff
+
+# The files the ratings use, as linked from www.isc.co.uk/research/exam-results. Add each new year's when it comes out in October.
+# The ISC turns away programs, so the person's own browser downloads these and the app picks them up afterwards.
+SITE = "https://www.isc.co.uk/media/"
+FILES = ["sztkkqln/gcse_202610231206-boys-and-girls.xlsx", "oqapc5j2/alevelcombined_202610231206-boys-and-girls.xlsx", "e0ridxiu/ib_202610231206-boys-and-girls.xlsx",
+         "efilwye4/gcse_202510201134-boys-and-girls.xlsx", "fazj55l2/alevelcombined_202510201136-boys-and-girls.xlsx", "apcl0anr/ib_202510201136-boys-and-girls.xlsx",
+         "o3eftrg0/gcse_202410240931.xlsx", "mbajdils/alevelcombined_202410240930-boys-and-girls.xlsx", "jbsl5f5o/ib_202410240930-boys-and-girls.xlsx"]
+
+
+def downloads():
+    """This computer's Downloads folder, wherever it has been moved to."""
+    if sys.platform == "win32":
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+                return Path(os.path.expandvars(winreg.QueryValueEx(k, "{374DE290-123F-4565-9164-39C4925E467B}")[0]))
+        except OSError:
+            pass
+    return Path.home() / "Downloads"
+
+
+def saved(folder, name):
+    """The newest finished copy of one of FILES in a folder, allowing for names such as "gcse_2026 (1).xlsx"."""
+    stem = name.removesuffix(".xlsx")
+    try:
+        found = [p for p in folder.glob(stem + "*.xlsx") if re.fullmatch(re.escape(stem) + r"( ?\(\d+\))?\.xlsx", p.name) and 0 < p.stat().st_size < 20_000_000]
+        return max(found, key=lambda p: p.stat().st_mtime, default=None)
+    except OSError:
+        return None
 
 
 def _part(z, name):

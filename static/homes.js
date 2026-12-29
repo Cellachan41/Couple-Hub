@@ -331,10 +331,32 @@ function iscCard() {
     const bad = lines.filter(Boolean);
     await load(); toast(bad.length ? bad.join(" ") : `${files.length} file${files.length === 1 ? "" : "s"} loaded and used in the ratings`);
   };
+  const say = words => { H.iscSays = words; const p = $("#isc-says"); if (p) { p.textContent = words; p.hidden = !words; } };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const getAll = async () => {      // load what is already in Downloads, have the browser fetch the rest, then load those as they arrive
+    if (H.iscBusy) return;
+    H.iscBusy = true;
+    try {
+      say("Looking in your Downloads folder…");
+      let r = await api("POST", "collect-isc", {}), count = r.loaded.length; const total = count + r.missing.length, problems = [...r.problems];
+      for (const [i, f] of r.missing.entries()) {
+        say(`Downloading ${i + 1} of ${r.missing.length} from the ISC. If your browser asks, allow several downloads and save them in Downloads.`);
+        h("a", { href: f.url, rel: "noreferrer" }).click(); await wait(2000);
+      }
+      for (let tries = 0; r.missing.length && tries < 90; tries++) {
+        r = await api("POST", "collect-isc", { names: r.missing.map(f => f.name) }); count += r.loaded.length; problems.push(...r.problems);
+        if (r.missing.length) { say(`${count} of ${total} loaded. Waiting for the rest to reach your Downloads folder…`); await wait(2000); }
+      }
+      say(problems.length ? problems.join(" ") : r.missing.length ? `${count} of ${total} files loaded. The rest did not reach your Downloads folder. Press the button to try again, or choose the files yourself.` : `All ${total} files are loaded and used in the ratings.`);
+    } catch (e) { say(e.message); }
+    H.iscBusy = false;
+    await load();
+  };
   return h("section", { class: "card stack" }, h("h2", {}, "Private school exam results"),
     h("p", { class: "soft" }, Object.keys(have).length ? "Loaded: " + Object.keys(names).filter(k => have[k]).map(k => `${names[k]} ${have[k].join(", ")}`).join("; ") + "." : "Nothing loaded yet, so most private schools have no GCSE results in their rating."),
-    h("div", { class: "row" }, h("label", { class: "btn", tabindex: 0 }, "Load ISC files", h("input", { type: "file", accept: ".xlsx", multiple: true, hidden: true, onchange: e => e.target.files.length && send([...e.target.files]) })), link("https://www.isc.co.uk/research/exam-results/", "Get them from the ISC")), out,
-    h("p", { class: "soft small" }, "Choose the “Boys and Girls” files for GCSE, A level and IB. You can select them all at once. The Independent Schools Council allows personal use only, so they stay in your data folder and never go to GitHub. A transfer file from Settings carries them to another computer."));
+    h("div", { class: "row" }, S.local && h("button", { class: "btn main", onclick: getAll }, "Get results from the ISC"), h("label", { class: "btn", tabindex: 0 }, "Choose files myself", h("input", { type: "file", accept: ".xlsx", multiple: true, hidden: true, onchange: e => e.target.files.length && send([...e.target.files]) })), link("https://www.isc.co.uk/research/exam-results/", "ISC website")),
+    h("p", { id: "isc-says", role: "status", hidden: !H.iscSays }, H.iscSays || ""), out,
+    h("p", { class: "soft small" }, S.local ? "One press downloads the files in your browser and loads them from your Downloads folder. Files already there are not downloaded again. " : "To get them automatically, use the computer that runs the app. ", "The Independent Schools Council allows personal use only, so the results stay in your data folder and never go to GitHub."));
 }
 const markBox = (name, x, label, hint = "Out of 10") => field(label, select([["", "Not marked"], ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(n => [String(n), String(n)])], x[name] != null ? String(x[name]) : "", { name }), hint);
 function privateFields(s, x) {
