@@ -1,0 +1,51 @@
+# Couple Hub
+
+Keeps track of where a couple's house deposit is held, how strong each bank is, how much the FSCS protects, and what needs doing when.
+
+## Start
+
+Double-click `start.bat` (Windows) or run `./start.sh` (Mac, Linux). It needs Python 3.10 or newer. The first start takes a minute to set up, then the app opens at http://localhost:8480. Keep its window open while you use it. If another program already uses that address, the app picks the next free one and shows it in its window.
+
+## Other devices
+
+Settings > Use on your other devices: set a PIN and turn on sharing. Then open the address shown there on any device on the same network. If Windows asks, allow Python on private networks.
+
+If the address does not load, your home network is probably marked as Public in Windows. Open Windows Settings > Network & internet, choose your home network and set it to Private. Only share on a network you trust: the connection is not encrypted.
+
+## Appearance
+
+The Appearance tab has the themes and fonts. The choice is kept on each device, so you can each have your own.
+
+## Updates
+
+1. Put these files in a **public** GitHub repository. `data/`, which holds your accounts, is left out by `.gitignore`. Never add it.
+2. In Settings > Updates, enter the repository as `owner/name`.
+3. To release an update, push your changes with a higher number in `VERSION`, then press **Check for updates**.
+
+You can also install from a zip file. Each update has to pass a self-test first, and the old version and database are kept in `data/backups`.
+
+## Where the figures come from
+
+| Figure | Source |
+|---|---|
+| CET1, leverage, LCR, NSFR | Each bank's Pillar 3 report, table UK KM1 |
+| S&P, Moody's and Fitch ratings | [bankcreditratings.co.uk/data](https://bankcreditratings.co.uk/data), an independent free dataset |
+| Share prices (shown, not scored) | Yahoo Finance, through an unofficial address that may change |
+| News | Bank of England and FCA news feeds |
+
+FSCS rules, bank mergers and the starting figures were checked on 29 December 2026. Mergers, brands that share a licence, and FSCS limits are part of the app itself (`banks.json`, `engine.py`), so a change to those needs an update.
+
+The 1 to 10 ratings are this app's own arithmetic, explained on the Banks page. They are not official ratings or financial advice.
+
+## Files
+
+| File | Job |
+|---|---|
+| `engine.py` | Scoring and FSCS sums, with every weight and limit at the top |
+| `banks.json` | Bank list, shared licences, mergers, report locations |
+| `sources.py`, `pillar3.py` | Fetching data and reading reports |
+| `app.py`, `store.py` | Web server and storage |
+| `updater.py`, `run.py` | Updates and restarts |
+| `static/` | The screens. Themes and fonts are at the top of `style.css` |
+
+Run the tests with `python -m unittest discover tests`.

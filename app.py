@@ -1,0 +1,710 @@
+"""Couple Hub: where your deposit sits, how safe it is, and what happens when.
+
+Run with start.bat, or: python app.py [--port 8480] [--no-browser]
+"""
+import argparse
+import hashlib
+import hmac
+import http.client
+import ipaddress
+import json
+import logging
+import mimetypes
+import os
+import re
+import secrets
+import socket
+import sys
+import threading
+import time
+import traceback
+import urllib.request
+import webbrowser
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import engine
+import sources
+import updater
+from store import CATALOGUE, Store
+
+HERE = Path(__file__).resolve().parent
+RESTART = 42            # run.py starts the app again when it exits with this code
+MAX_BODY = 60_000_000
+METRICS = ("cet1", "leverage", "lcr", "nsfr")
+TYPES = {"bank", "society", "treasury", "mmf", "bond", "other"}
+DEFAULTS = {"name_a": "Partner 1", "name_b": "Partner 2", "pot": 0, "every_days": 7,
+            "sharing": False, "repo": "", "branch": "main"}
+
+logging.getLogger("pypdf").setLevel(logging.CRITICAL)
+
+
+class Bad(ValueError):
+    """A problem to show to the user as it stands."""
+
+
+# ---- cleaning input ---------------------------------------------------------
+
+def text(v, limit=200):
+    return re.sub(r"[\x00-\x08\x0b-\x1f]", "", str(v or "")).strip()[:limit]
+
+
+def number(v, lo=0, hi=1e9, name="Amount", blank=None):
+    if v in (None, ""):
+        return blank
+    try:
+        n = float(str(v).replace(",", "").replace("£", "").strip())
+    except ValueError:
+        raise Bad(f"{name} must be a number")
+    if not lo <= n <= hi:  # also rejects nan
+        raise Bad(f"{name} must be between {lo:g} and {hi:,.0f}")
+    return n
+
+
+def day(v, name="Date", required=False):
+    if not v:
+        if required:
+            raise Bad(f"{name} is needed")
+        return None
+    d = engine.to_date(v)
+    if not d:
+        raise Bad(f"{name} is not a valid date")
+    return d.isoformat()
+
+
+def choice(v, allowed, default):
+    return v if v in allowed else default
+
+
+def web(v):
+    v = text(v, 600)
+    if v and not v.lower().startswith(("https://", "http://")):
+        raise Bad("Links must start with https://")
+    return v
+
+
+# ---- the app ----------------------------------------------------------------
+
+class App:
+    def __init__(self, folder):
+        self.store = Store(folder)
+        cat = json.loads(CATALOGUE.read_text(encoding="utf-8"))
+        self.catalogue, self.mergers = cat["banks"], cat["mergers"]
+        self.refreshing = threading.Lock()
+        self.progress = None
+        self.restart = threading.Event()
+
+    def settings(self):
+        return {**DEFAULTS, **self.store.get("settings", {})}
+
+    # ---- banks: shipped catalogue + fetched figures + your own entries
+
+    def banks(self, hidden=False):
+        facts, out = self.store.facts(), {}
+        own = [{"id": f"own-{c['id']}", "own": c["id"], "brands": [], **{k: c[k] for k in ("name", "type")},
+                "legal": c["name"], "seed": {}} for c in self.store.items("bank")]
+        for b in [*self.catalogue, *own]:
+            seed, live = b.get("seed", {}), facts.get(b["id"], {})
+            pick = {}
+            for kind in ("ratings", "metrics", "market"):
+                s, l = seed.get(kind), live.get(kind)
+                newer = l and (l["manual"] or not s or (l.get("as_of") or "") >= (s.get("as_of") or ""))
+                pick[kind] = l if newer else s
+            out[b["id"]] = {**{k: v for k, v in b.items() if k not in ("seed", "pillar3")}, **pick,
+                            "auto_report": bool(b.get("pillar3"))}
+        for b in out.values():
+            if b.get("metrics_note") and b["metrics"]:
+                b["metrics"] = {**b["metrics"], "note": b["metrics_note"]}
+            source = out.get(b.get("metrics_from") or "")
+            if source and not b["metrics"] and source["metrics"]:
+                b["metrics"] = {**source["metrics"], "note": f"Group figures from {source['name']}, its owner."}
+            source = out.get(b.get("liquidity_from") or "")
+            if source and source["metrics"] and b["metrics"]:
+                missing = {k: source["metrics"][k] for k in ("lcr", "nsfr") if k not in b["metrics"] and k in source["metrics"]}
+                if missing:
+                    b["metrics"] = {**b["metrics"], **missing,
+                                    "note": f"Liquidity is managed and reported for the group, so LCR and NSFR come from "
+                                            f"{source['name'].split(' (')[0]}'s report."}
+            r, m = b["ratings"] or {}, b["metrics"] or {}
+            b["result"] = engine.score_bank({"type": b["type"], "ratings": r.get("ratings"),
+                                             "unrated": r.get("unrated"), **{k: m.get(k) for k in METRICS}})
+        return out if hidden else {k: v for k, v in out.items() if not v.get("hidden")}
+
+    def state(self, local):
+        banks = self.banks()
+        scores = {k: b["result"]["score"] for k, b in banks.items()}
+        names = {k: b["name"] for k, b in banks.items()}
+        holdings = self.store.items("holding")
+        s = self.settings()
+        ahead = engine.outlook(holdings, banks, scores, self.mergers, names)
+        history = self.store.score_history()
+        for k, b in banks.items():
+            b["history"] = history.get(k, [])[-24:]
+        used = {h["bank_id"] for h in holdings}
+        return {
+            "rev": self.store.rev, "today": date.today().isoformat(), "version": updater.version(), "local": local,
+            "settings": s, "has_pin": bool(self.store.get("pin")), "addresses": self.addresses() if s["sharing"] else [],
+            "banks": banks, "holdings": holdings, "todos": self.store.items("todo"), "events": self.store.items("event"),
+            "auto_events": self.auto_events(holdings, names, ahead),
+            "assessment": engine.assess(holdings, banks, scores, self.mergers), "outlook": ahead,
+            "mergers": [m for m in self.mergers if m["date"] >= date.today().isoformat()],
+            "news": [n for n in self.store.get("news", []) if set(n["banks"]) & used][:8],
+            "changes": self.store.get("changes", []), "refresh": self.store.get("refresh"), "progress": self.progress,
+            "rules": {"limit": engine.FSCS_LIMIT, "thb": engine.THB_LIMIT, "weights": engine.WEIGHTS,
+                      "names": engine.METRIC_NAMES, "scales": engine.SCALES, "unrated": engine.UNRATED_POINTS,
+                      "ceiling": engine.UNRATED_CEILING, "fscs_points": engine.FSCS_POINTS,
+                      "thb_points": engine.THB_POINTS, "concentration": engine.CONCENTRATION},
+        }
+
+    def auto_events(self, holdings, names, ahead):
+        out = []
+        for h in holdings:
+            label = names.get(h["bank_id"], "account")
+            if h.get("maturity"):
+                out.append({"date": h["maturity"], "title": f"{label}: fixed term ends", "type": "money"})
+            end = engine.thb_end(h)
+            if end:
+                out.append({"date": (end - timedelta(days=30)).isoformat(), "type": "warning",
+                            "title": f"{label}: 30 days left of temporary FSCS cover"})
+                out.append({"date": end.isoformat(), "title": f"{label}: temporary FSCS cover ends", "type": "warning"})
+        for m in self.mergers:
+            if {m["from"], m["into"]} & {h["bank_id"] for h in holdings}:
+                verb = "joins" if m["status"] == "confirmed" else "expected to join"
+                out.append({"date": m["date"], "type": "warning", "notes": m["note"],
+                            "title": f"{names[m['from']]} {verb} {names[m['into']]}: one FSCS limit"})
+        return out
+
+    # ---- pulling fresh data
+
+    def refresh(self):
+        """Pull every source. One bank failing never stops the rest."""
+        if not self.refreshing.acquire(blocking=False):
+            return
+        try:
+            self.progress = {"done": 0, "total": 1, "step": "Credit ratings"}
+            before = {k: b["result"]["score"] for k, b in self.banks().items()}
+            results, facts = [], self.store.facts()
+
+            def manual(bank_id, kind):
+                return facts.get(bank_id, {}).get(kind, {}).get("manual")
+
+            def note(name, ok, detail):
+                results.append({"name": name, "ok": ok, "detail": detail})
+
+            try:
+                feed = sources.get_ratings()
+                n = 0
+                for b in self.catalogue:
+                    r = feed.get(b.get("frn") or "-")
+                    if r and (r["ratings"] or r["unrated"]) and not manual(b["id"], "ratings"):
+                        self.store.set_fact(b["id"], "ratings", r)
+                        n += 1
+                note("Credit ratings", True, f"{n} banks updated")
+            except Exception as e:
+                note("Credit ratings", False, str(e))
+
+            todo = [b for b in self.catalogue if b.get("pillar3")]
+            tickers = sorted({b["ticker"] for b in self.catalogue if b.get("ticker")})
+            self.progress = {"done": 0, "total": len(todo) + len(tickers), "step": "Bank reports"}
+            groups = {}
+            for b in todo:  # OSB's two banks share one report: fetch it once
+                groups.setdefault(json.dumps(b["pillar3"], sort_keys=True), []).append(b)
+
+            def report(banks_):
+                b = banks_[0]
+                try:
+                    if manual(b["id"], "metrics"):
+                        return banks_, True, "Kept the figures you entered"
+                    have = facts.get(b["id"], {}).get("metrics") or b.get("seed", {}).get("metrics") or {}
+                    got = sources.get_pillar3(b["pillar3"], have.get("source"))
+                    if not got:
+                        return banks_, True, "Already on the latest report"
+                    if (got.get("as_of") or "") < (have.get("as_of") or ""):
+                        return banks_, True, "Already on the latest report"
+                    for x in banks_:
+                        self.store.set_fact(x["id"], "metrics", got)
+                    return banks_, True, f"New figures, dated {got.get('as_of') or 'unknown'}"
+                except ImportError:
+                    return banks_, False, "PDF reader not installed: close the app and run start.bat while online"
+                except Exception as e:
+                    return banks_, False, str(e)[:200]
+
+            def price(t):
+                try:
+                    return t, sources.get_market(t), None
+                except Exception as e:
+                    return t, None, str(e)[:120]
+
+            with ThreadPoolExecutor(6) as pool:
+                jobs = pool.map(report, groups.values())
+                prices = pool.map(price, tickers)
+                for banks_, ok, detail in jobs:
+                    self.progress["done"] += len(banks_)
+                    for x in banks_:
+                        note(x["name"], ok, detail)
+                self.progress["step"] = "Share prices"
+                failed = []
+                for t, got, err in prices:
+                    self.progress["done"] += 1
+                    if err:
+                        failed.append(t)
+                        continue
+                    for b in self.catalogue:
+                        if b.get("ticker") == t:
+                            self.store.set_fact(b["id"], "market", {**got, "as_of": date.today().isoformat()})
+            note("Share prices (Yahoo Finance)", not failed, f"No price for {', '.join(failed)}" if failed else f"{len(tickers)} prices updated")
+            self.progress["step"] = "Regulator news"
+            try:
+                fresh = sources.match_news(sources.get_news(), self.catalogue)
+                old = {n["link"]: n for n in self.store.get("news", [])}
+                old.update({n["link"]: n for n in fresh if n["banks"]})
+                self.store.set("news", sorted(old.values(), key=lambda n: n["date"], reverse=True)[:200])
+                note("Regulator news", True, f"{len(fresh)} items checked")
+            except Exception as e:
+                note("Regulator news", False, str(e)[:200])
+
+            now, stamp = self.banks(), date.today().isoformat()
+            changes = [{"date": stamp, "bank": k, "from": before.get(k), "to": b["result"]["score"]}
+                       for k, b in now.items() if before.get(k) != b["result"]["score"]]
+            self.store.set("changes", (changes + self.store.get("changes", []))[:60])
+            self.store.record_scores(stamp, {k: b["result"]["score"] for k, b in now.items()})
+            self.store.set("refresh", {"at": datetime.now().isoformat(timespec="minutes"), "results": results})
+        finally:
+            self.progress = None
+            self.store.rev += 1
+            self.refreshing.release()
+
+    def start_refresh(self):
+        threading.Thread(target=self.refresh, daemon=True).start()
+
+    def schedule(self):
+        """Checks every ten minutes whether a refresh is due."""
+        while True:
+            try:
+                every = self.settings()["every_days"]
+                last = (self.store.get("refresh") or {}).get("at")
+                if every and (not last or datetime.now() - datetime.fromisoformat(last) >= timedelta(days=every)):
+                    self.refresh()
+            except Exception:
+                traceback.print_exc()
+            time.sleep(600)
+
+    # ---- saving things
+
+    def save(self, kind, d, item_id=None):
+        if kind == "holding":
+            if d.get("bank_id") not in self.banks():
+                raise Bad("Choose a bank or building society")
+            thb = bool(d.get("thb"))
+            amount = number(d.get("amount"), blank=0.0)
+            v = {"bank_id": d["bank_id"], "owner": choice(d.get("owner"), ("a", "b", "joint"), "a"), "amount": amount,
+                 "label": text(d.get("label"), 80), "rate": number(d.get("rate"), 0, 100, "Interest rate"),
+                 "access": choice(d.get("access"), ("easy", "notice", "fixed"), "easy"),
+                 "maturity": day(d.get("maturity"), "Maturity date") if d.get("access") == "fixed" else None,
+                 "thb": thb, "thb_start": day(d.get("thb_start"), "The date the money first arrived", True) if thb else None,
+                 "thb_amount": number(d.get("thb_amount"), name="Temporary amount") if thb else None}
+        elif kind == "todo":
+            v = {"title": text(d.get("title")), "who": choice(d.get("who"), ("a", "b", "both"), "both"),
+                 "due": day(d.get("due"), "Due date"), "done": bool(d.get("done")), "notes": text(d.get("notes"), 1000)}
+        elif kind == "event":
+            v = {"title": text(d.get("title")), "date": day(d.get("date"), required=True), "time": text(d.get("time"), 5),
+                 "who": choice(d.get("who"), ("a", "b", "both"), "both"), "notes": text(d.get("notes"), 1000),
+                 "repeat": choice(d.get("repeat"), ("none", "weekly", "monthly", "yearly"), "none")}
+            if v["time"] and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v["time"]):
+                raise Bad("Time should look like 14:30")
+        else:
+            raise Bad("Unknown entry")
+        if kind != "holding" and not v["title"]:
+            raise Bad("Give it a title")
+        return self.store.save_item(kind, v, item_id)
+
+    def add_bank(self, d):
+        name = text(d.get("name"), 80)
+        if not name:
+            raise Bad("Give it a name")
+        if any(b["name"].lower() == name.lower() for b in self.banks().values()):
+            raise Bad(f"{name} is already in the list")
+        facts = self.read_facts(d)  # reject bad figures before anything is saved
+        bank_id = f"own-{self.store.save_item('bank', {'name': name, 'type': choice(d.get('type'), TYPES, 'bank')})}"
+        self.store_facts(bank_id, facts)
+        return bank_id
+
+    def save_facts(self, bank_id, d):
+        """Figures typed in by hand. They win over fetched ones until cleared."""
+        if bank_id not in self.banks():
+            raise Bad("Unknown bank")
+        self.store_facts(bank_id, self.read_facts(d))
+
+    def store_facts(self, bank_id, facts):
+        for kind, value in facts.items():
+            self.store.set_fact(bank_id, kind, value, True)
+
+    def read_facts(self, d):
+        today, grades, facts = date.today().isoformat(), {}, {}
+        for a in ("S&P", "Moody's", "Fitch"):
+            g = text((d.get("ratings") or {}).get(a), 6)
+            if g:
+                if not engine.clean_grade(g):
+                    raise Bad(f"{g} is not a rating {a} uses. Examples: AA-, Baa1, BBB+, AAAmmf")
+                grades[a] = g
+        if grades or d.get("unrated"):
+            facts["ratings"] = {"ratings": grades, "unrated": not grades, "as_of": today, "source": web(d.get("source"))}
+        m = {k: number((d.get("metrics") or {}).get(k), 0, 100000, engine.METRIC_NAMES[k]) for k in METRICS}
+        m = {k: v for k, v in m.items() if v is not None}
+        if m:
+            facts["metrics"] = {**m, "as_of": day(d.get("as_of")) or today, "source": web(d.get("source"))}
+        return facts
+
+    def read_report(self, bank_id, url):
+        if bank_id not in self.banks():
+            raise Bad("Unknown bank")
+        try:
+            got = sources.read_report(web(url))
+        except ImportError:
+            raise Bad("The PDF reader is not installed. Close the app and run start.bat while online.")
+        except Exception as e:
+            raise Bad(f"Could not read that report: {e}")
+        if not got:
+            raise Bad("No key metrics table was found in that PDF. You can type the figures in instead.")
+        got["source"] = url
+        self.store.set_fact(bank_id, "metrics", got, True)
+        return got
+
+    def save_settings(self, d, local):
+        s = self.settings()
+        for k in ("name_a", "name_b"):
+            if k in d:
+                s[k] = text(d[k], 30) or DEFAULTS[k]
+        if "pot" in d:
+            s["pot"] = number(d["pot"], name="Total", blank=0)
+        if "every_days" in d:
+            s["every_days"] = choice(d["every_days"], (0, 1, 7, 30), 7)
+        if set(d) & {"sharing", "pin", "repo", "branch"}:
+            if not local:
+                raise Bad("Change this on the computer that runs the app")
+            if d.get("pin"):
+                pin = str(d["pin"])
+                if len(pin) < 6:
+                    raise Bad("Use at least 6 characters for the PIN")
+                salt = secrets.token_hex(16)
+                self.store.set("pin", {"salt": salt, "hash": hash_pin(pin, salt)})
+                self.store.set("sessions", {})
+            if "sharing" in d:
+                if d["sharing"] and not self.store.get("pin"):
+                    raise Bad("Set a PIN first, so only the two of you can open the app")
+                s["sharing"] = bool(d["sharing"])
+            if "repo" in d:
+                s["repo"] = updater.parse_repo(d["repo"]) if text(d["repo"]) else ""
+            if "branch" in d:
+                b = text(d["branch"], 80) or "main"
+                if not re.fullmatch(r"[\w./-]+", b) or ".." in b:
+                    raise Bad("That is not a valid branch name")
+                s["branch"] = b
+        self.store.set("settings", s)
+
+    def addresses(self):
+        port = self.port
+        found = set()
+        try:
+            for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+                found.add(info[4][0])
+        except OSError:
+            pass
+        return [f"http://{a}:{port}" for a in sorted(found) if ipaddress.ip_address(a).is_private and not a.startswith("127.")]
+
+    def ics(self):
+        """The calendar as a file that Outlook, Google and Apple calendars can import."""
+        st = self.state(True)
+
+        def esc(v):
+            return re.sub(r"([,;\\])", r"\\\1", v or "").replace("\r", "").replace("\n", "\\n")
+
+        rows = [(f"event-{e['id']}", e) for e in st["events"]]
+        rows += [(f"todo-{t['id']}", {"date": t["due"], "title": "To do: " + t["title"], "notes": t["notes"]})
+                 for t in st["todos"] if t["due"] and not t["done"]]
+        rows += [("auto-" + hashlib.sha1((e["date"] + e["title"]).encode()).hexdigest()[:12], e) for e in st["auto_events"]]
+        out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Couple Hub//EN"]
+        for uid, e in rows:
+            d = e["date"].replace("-", "")
+            out += ["BEGIN:VEVENT", f"UID:{uid}@housefund", f"DTSTAMP:{datetime.now():%Y%m%dT%H%M%S}",
+                    f"DTSTART:{d}T{e['time'].replace(':', '')}00" if e.get("time") else f"DTSTART;VALUE=DATE:{d}",
+                    f"SUMMARY:{esc(e['title'])}"]
+            if e.get("notes"):
+                out.append(f"DESCRIPTION:{esc(e['notes'])}")
+            if e.get("repeat", "none") != "none":
+                out.append(f"RRULE:FREQ={e['repeat'].upper()}")
+            out.append("END:VEVENT")
+        return "\r\n".join([*out, "END:VCALENDAR", ""])
+
+
+def hash_pin(pin, salt):
+    return hashlib.scrypt(pin.encode(), salt=bytes.fromhex(salt), n=2 ** 14, r=8, p=1).hex()
+
+
+# ---- web server ---------------------------------------------------------------
+
+class Handler(BaseHTTPRequestHandler):
+    app = None
+    failures = {}
+    server_version, sys_version = "CoupleHub", ""
+    protocol_version = "HTTP/1.1"
+    timeout = 60
+
+    def log_message(self, *a):
+        pass
+
+    # this computer needs no PIN; everyone else on the network does
+    def is_local(self):
+        return ipaddress.ip_address(self.client_address[0]).is_loopback
+
+    def signed_in(self):
+        if self.is_local():
+            return True
+        c = SimpleCookie(self.headers.get("Cookie") or "").get("hf")
+        ends = self.app.store.get("sessions", {}).get(hashlib.sha256(c.value.encode()).hexdigest()) if c else None
+        return bool(ends and ends > time.time())
+
+    def safe_origin(self):
+        """Refuse requests that another website makes through your browser."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            if host not in ("localhost", socket.gethostname().lower(), socket.gethostname().lower() + ".local"):
+                return False
+        origin = self.headers.get("Origin")
+        return not origin or urlsplit(origin).netloc.lower() == (self.headers.get("Host") or "").lower()
+
+    def send(self, code, body, kind="application/json", extra=()):
+        data = body if isinstance(body, bytes) else (body if isinstance(body, str) else json.dumps(body)).encode()
+        self.send_response(code)
+        for k, v in [("Content-Type", kind + ("; charset=utf-8" if "image" not in kind else "")),
+                     ("Content-Length", str(len(data))), ("Cache-Control", "no-store"),
+                     ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Referrer-Policy", "no-referrer"),
+                     ("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                                                 "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"), *extra]:
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY or (n > 1_000_000 and urlsplit(self.path).path != "/api/update/upload"):
+            self.close_connection = True
+            raise Bad("That is too large")
+        return self.rfile.read(n)
+
+    def do_GET(self):
+        self.handle_request("GET")
+
+    def do_POST(self):
+        self.handle_request("POST")
+
+    def do_DELETE(self):
+        self.handle_request("DELETE")
+
+    def handle_request(self, method):
+        path = urlsplit(self.path).path
+        try:
+            raw = self.body() if method == "POST" else b""
+            if not self.safe_origin():
+                return self.send(403, {"error": "Open the app using the address shown in Settings"})
+            if method == "GET" and not path.startswith("/api/") and path != "/calendar.ics":
+                return self.static(path)
+            if path == "/api/login" and method == "POST":
+                return self.login(json.loads(raw or b"{}"))
+            if not self.signed_in():
+                return self.send(401, {"error": "Enter the PIN"})
+            if path == "/calendar.ics":
+                return self.send(200, self.app.ics(), "text/calendar",
+                                 [("Content-Disposition", 'attachment; filename="couple-hub.ics"')])
+            if path == "/api/update/upload":
+                return self.send(200, self.update(lambda: raw))
+            data = json.loads(raw) if raw else {}
+            if not isinstance(data, dict):
+                raise Bad("Unexpected request")
+            return self.send(200, self.api(method, path.split("/")[2:], data))
+        except (Bad, KeyError, ValueError) as e:
+            self.send(400, {"error": str(e.args[0]) if e.args else "Something was missing"})
+        except (ConnectionError, TimeoutError):
+            pass
+        except Exception:
+            traceback.print_exc()
+            self.send(500, {"error": "Something went wrong. Details are in the app's window."})
+
+    def static(self, path):
+        root = HERE / "static"
+        f = (root / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
+        if not f.is_relative_to(root) or not f.is_file():
+            return self.send(404, {"error": "Not found"})
+        self.send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+
+    def login(self, d):
+        ip, now = self.client_address[0], time.time()
+        recent = [t for t in self.failures.get(ip, []) if now - t < 300]
+        if len(recent) >= 5:
+            return self.send(429, {"error": "Too many tries. Wait five minutes."})
+        pin = self.app.store.get("pin")
+        if not pin or not hmac.compare_digest(hash_pin(str(d.get("pin") or ""), pin["salt"]), pin["hash"]):
+            self.failures[ip] = recent + [now]
+            return self.send(403, {"error": "That PIN is not right"})
+        self.failures.pop(ip, None)
+        token, days = secrets.token_urlsafe(32), 30
+        live = {k: v for k, v in self.app.store.get("sessions", {}).items() if v > now}
+        live[hashlib.sha256(token.encode()).hexdigest()] = now + days * 86400
+        self.app.store.set("sessions", live)
+        self.send(200, {"ok": True}, extra=[("Set-Cookie", f"hf={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={days * 86400}")])
+
+    def update(self, get_zip):
+        if not self.is_local():
+            raise Bad("Update from the computer that runs the app")
+        v = updater.apply(get_zip(), self.app.store)
+        threading.Timer(1, self.app.restart.set).start()
+        return {"ok": True, "version": v}
+
+    def api(self, method, parts, d):
+        app, s = self.app, self.app.settings()
+        head, rest = parts[0], parts[1:]
+        if method == "GET" and head == "state":
+            return app.state(self.is_local())
+        if method == "GET" and head == "rev":
+            return {"rev": app.store.rev, "progress": app.progress}
+        if head in ("holding", "todo", "event"):
+            item = int(rest[0]) if rest else None
+            if method == "DELETE" and item:
+                app.store.delete_item(head, item)
+                return {"ok": True}
+            if method == "POST":
+                return {"id": app.save(head, d, item)}
+        if method == "POST":
+            if head == "settings":
+                old = s["sharing"]
+                app.save_settings(d, self.is_local())
+                changed = app.settings()["sharing"] != old
+                if changed:  # start listening on the new address
+                    threading.Timer(1, app.restart.set).start()
+                return {"ok": True, "restarting": changed}
+            if head == "refresh":
+                app.start_refresh()
+                return {"ok": True}
+            if head == "bank" and not rest:
+                return {"id": app.add_bank(d)}
+            if head == "bank" and rest[1:] == ["facts"]:
+                app.save_facts(rest[0], d)
+                return {"ok": True}
+            if head == "bank" and rest[1:] == ["report"]:
+                return app.read_report(rest[0], d.get("url"))
+            if head == "bank" and rest[1:] == ["clear"]:
+                for k in ("ratings", "metrics"):
+                    if app.store.facts().get(rest[0], {}).get(k, {}).get("manual"):
+                        app.store.clear_fact(rest[0], k)
+                return {"ok": True}
+            if head == "spread":
+                banks = app.banks()
+                targets = [{"bank_id": t["bank_id"], "owner": choice(t.get("owner"), ("a", "b", "joint"), "a")}
+                           for t in d.get("targets", [])[:60] if t.get("bank_id") in banks]
+                if not targets:
+                    raise Bad("Tick at least one account")
+                keep = [h for h in app.store.items("holding") if h["id"] not in set(d.get("replacing", []))]
+                amounts, left = engine.spread(number(d.get("total"), name="Total", blank=0), targets, banks, keep, app.mergers,
+                                              engine.to_date(d.get("on")))
+                return {"amounts": amounts, "left": left}
+            if head == "update" and rest == ["check"]:
+                if not s["repo"]:
+                    raise Bad("Add your GitHub repository first")
+                return updater.check(s["repo"], s["branch"])
+            if head == "update" and rest == ["apply"]:
+                if not s["repo"]:
+                    raise Bad("Add your GitHub repository first")
+                return self.update(lambda: updater.download(s["repo"], s["branch"]))
+        if method == "DELETE" and head == "bank" and rest and rest[0].startswith("own-"):
+            if any(h["bank_id"] == rest[0] for h in app.store.items("holding")):
+                raise Bad("Remove the accounts that use it first")
+            app.store.delete_item("bank", int(rest[0][4:]))
+            for k in ("ratings", "metrics"):
+                app.store.clear_fact(rest[0], k)
+            return {"ok": True}
+        raise Bad("Unknown request")
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = os.name != "nt"  # on Windows this would let two copies share a port
+
+
+def selftest():
+    """Quick check that this version is whole. The updater runs it before swapping files."""
+    import tempfile
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        app = App(tmp)
+        app.port = 0
+        app.save("holding", {"bank_id": "lloyds", "owner": "joint", "amount": 300000})
+        a = app.state(True)["assessment"]
+        assert a["cover"]["fscs"] == 240000 and a["cover"]["exposed"] == 60000, "FSCS sums are wrong"
+        assert app.banks()["lloyds"]["result"]["score"], "Scoring is broken"
+        assert (HERE / "static" / "index.html").exists() and (HERE / "static" / "app.js").exists(), "Screens are missing"
+        app.store.db.close()
+    print("ok", updater.version())
+
+
+def already_running(port):
+    """True if the program on this port is Couple Hub, not some other local app."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2) as r:
+            return b"<title>Couple Hub</title>" in r.read(5000)
+    except (OSError, http.client.HTTPException):
+        return False
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--port", type=int, default=8480)
+    p.add_argument("--data", default=str(HERE / "data"))
+    p.add_argument("--no-browser", action="store_true")
+    p.add_argument("--no-refresh", action="store_true", help="do not pull data on a schedule")
+    p.add_argument("--selftest", action="store_true")
+    a = p.parse_args()
+    if a.selftest:
+        return selftest()
+    app = App(a.data)
+    Handler.app = app
+    host = "0.0.0.0" if app.settings()["sharing"] and app.store.get("pin") else "127.0.0.1"
+    for port in range(a.port, a.port + 10):
+        try:
+            server = Server((host, port), Handler)
+            break
+        except OSError:
+            if already_running(port):
+                print(f"Couple Hub is already running at http://localhost:{port}")
+                if not a.no_browser:
+                    webbrowser.open(f"http://localhost:{port}")
+                return 0
+    else:
+        print(f"Ports {a.port} to {port} are all in use. Try: start.bat --port 9000")
+        return 1
+    app.port = port
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    if not a.no_refresh:
+        threading.Thread(target=app.schedule, daemon=True).start()
+    print(f"Couple Hub {updater.version()} is running at http://localhost:{port}")
+    if host == "0.0.0.0":
+        print("On your other devices:", *app.addresses())
+    print("Keep this window open. Close it to stop the app.")
+    if not a.no_browser:
+        webbrowser.open(f"http://localhost:{port}")
+    try:
+        while not app.restart.wait(1):
+            pass
+        server.shutdown()
+        server.server_close()
+        return RESTART
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

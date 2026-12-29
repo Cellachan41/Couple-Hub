@@ -1,0 +1,2569 @@
+{
+ "mergers": [
+  {
+   "from": "co-op-bank",
+   "into": "coventry",
+   "date": "2027-01-01",
+   "status": "confirmed",
+   "note": "Approved by the High Court on 2 December 2026. The Co-operative Bank and smile then share Coventry's single FSCS limit.",
+   "source": "https://bankcreditratings.co.uk/bank-mergers"
+  },
+  {
+   "from": "tsb",
+   "into": "santander",
+   "date": "2027-03-22",
+   "status": "expected",
+   "note": "Subject to a court hearing expected on 15 February 2027. TSB would then share Santander's single FSCS limit.",
+   "source": "https://bankcreditratings.co.uk/bank-mergers"
+  }
+ ],
+ "banks": [
+  {
+   "id": "lloyds",
+   "name": "Lloyds Bank",
+   "legal": "Lloyds Bank plc",
+   "type": "bank",
+   "frn": "119278",
+   "brands": [
+    "MBNA"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.lloydsbankinggroup.com/investors/financial-downloads.html"
+    ],
+    "match": "-lb-.*pillar-3"
+   },
+   "ticker": "LLOY.L",
+   "parent": "Lloyds Banking Group",
+   "seed": {
+    "metrics": {
+     "cet1": 13.6,
+     "leverage": 5.0,
+     "lcr": 133.0,
+     "nsfr": 118.0,
+     "as_of": "2026-09-30",
+     "page": 3,
+     "source": "https://www.lloydsbankinggroup.com/assets/pdfs/investors/financial-performance/lloyds-bank-plc/2026/q3/2026-lb-q3-pillar-3.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-11-07",
+     "source": "https://bankcreditratings.co.uk/bank/lloyds-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "bank-of-scotland",
+   "name": "Bank of Scotland",
+   "legal": "Bank of Scotland plc",
+   "type": "bank",
+   "frn": "169628",
+   "brands": [
+    "Halifax",
+    "Birmingham Midshires",
+    "Intelligent Finance"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.lloydsbankinggroup.com/investors/financial-downloads.html"
+    ],
+    "match": "-bos-.*pillar-3"
+   },
+   "ticker": "LLOY.L",
+   "parent": "Lloyds Banking Group",
+   "liquidity_from": "lloyds",
+   "seed": {
+    "metrics": {
+     "cet1": 14.1,
+     "leverage": 4.5,
+     "as_of": "2026-06-30",
+     "page": 4,
+     "source": "https://www.lloydsbankinggroup.com/assets/pdfs/investors/financial-performance/bank-of-scotland-plc/2026/q2/2026-bos-hy-pillar-3.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA"
+     },
+     "outlooks": {
+      "S&P": null,
+      "Moody's": null,
+      "Fitch": null
+     },
+     "unrated": false,
+     "as_of": "2026-07-19",
+     "source": "https://bankcreditratings.co.uk/bank/bank-of-scotland-plc"
+    }
+   }
+  },
+  {
+   "id": "natwest",
+   "name": "NatWest",
+   "legal": "National Westminster Bank Plc",
+   "type": "bank",
+   "frn": "121878",
+   "brands": [
+    "Ulster Bank",
+    "Mettle",
+    "Sainsbury's Bank savings"
+   ],
+   "pillar3": {
+    "index": [
+     "https://investors.natwestgroup.com/results-centre",
+     "https://investors.natwestgroup.com/reports-archive/2026"
+    ],
+    "match": "nwb-(plc-)?pillar",
+    "url": "https://www.investors.rbs.com/~/media/Files/R/RBS-IR-V2/results-center/12082026/nwb-plc-pillar-3-hy-2026.pdf"
+   },
+   "ticker": "NWG.L",
+   "parent": "NatWest Group",
+   "liquidity_from": "natwest-holdings",
+   "seed": {
+    "metrics": {
+     "cet1": 11.0,
+     "leverage": 4.2,
+     "as_of": "2026-09-30",
+     "page": 6,
+     "source": "https://investors.natwestgroup.com/~/media/Files/R/RBS-IR-V2/results-center/12112026/nwb-plc-pillar-3-q3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-07-19",
+     "source": "https://bankcreditratings.co.uk/bank/natwest"
+    }
+   }
+  },
+  {
+   "id": "rbs",
+   "name": "Royal Bank of Scotland",
+   "legal": "The Royal Bank of Scotland plc",
+   "type": "bank",
+   "frn": "114724",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://investors.natwestgroup.com/results-centre",
+     "https://investors.natwestgroup.com/reports-archive/2026"
+    ],
+    "match": "/rbs-pillar",
+    "url": "https://www.investors.rbs.com/~/media/Files/R/RBS-IR-V2/results-center/12082026/rbs-pillar-3-hy-2026.pdf"
+   },
+   "ticker": "NWG.L",
+   "parent": "NatWest Group",
+   "liquidity_from": "natwest-holdings",
+   "seed": {
+    "metrics": {
+     "cet1": 11.0,
+     "leverage": 5.9,
+     "as_of": "2026-09-30",
+     "page": 6,
+     "source": "https://investors.natwestgroup.com/~/media/Files/R/RBS-IR-V2/results-center/12112026/rbs-pillar-3-q3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-07-10",
+     "source": "https://bankcreditratings.co.uk/bank/royal-bank-of-scotland"
+    }
+   }
+  },
+  {
+   "id": "coutts",
+   "name": "Coutts",
+   "legal": "Coutts & Company",
+   "type": "bank",
+   "frn": "122287",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://investors.natwestgroup.com/results-centre",
+     "https://investors.natwestgroup.com/reports-archive/2026"
+    ],
+    "match": "coutts.*pillar",
+    "url": "https://www.investors.rbs.com/~/media/Files/R/RBS-IR-V2/results-center/12082026/coutts-and-co-pillar-3-hy-2026.pdf"
+   },
+   "ticker": "NWG.L",
+   "parent": "NatWest Group",
+   "liquidity_from": "natwest-holdings",
+   "seed": {
+    "metrics": {
+     "cet1": 11.5,
+     "leverage": 7.7,
+     "as_of": "2026-09-30",
+     "page": 6,
+     "source": "https://investors.natwestgroup.com/~/media/Files/R/RBS-IR-V2/results-center/12112026/coutts-and-co-pillar-3-q3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/coutts-and-company"
+    }
+   }
+  },
+  {
+   "id": "natwest-holdings",
+   "name": "NatWest Holdings (group liquidity)",
+   "legal": "NatWest Holdings (group liquidity)",
+   "type": "bank",
+   "frn": null,
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://investors.natwestgroup.com/results-centre",
+     "https://investors.natwestgroup.com/reports-archive/2026"
+    ],
+    "match": "natwest-holdings-group-pillar|/nwh-pillar",
+    "url": "https://investors.natwestgroup.com/~/media/Files/R/RBS-IR-V2/results-center/12082026/natwest-holdings-group-pillar-3-hy-2026.pdf"
+   },
+   "hidden": true,
+   "seed": {
+    "metrics": {
+     "cet1": 12.4,
+     "leverage": 4.7,
+     "lcr": 124.0,
+     "nsfr": 129.0,
+     "as_of": "2026-09-30",
+     "page": 6,
+     "source": "https://investors.natwestgroup.com/~/media/Files/R/RBS-IR-V2/results-center/12112026/natwest-holdings-group-pillar-3-q3-2026.pdf"
+    }
+   }
+  },
+  {
+   "id": "barclays",
+   "name": "Barclays",
+   "legal": "Barclays Bank UK PLC",
+   "type": "bank",
+   "frn": "759676",
+   "brands": [
+    "Tesco Bank",
+    "Barclaycard"
+   ],
+   "pillar3": {
+    "index": [
+     "https://home.barclays/investor-relations/reports-and-events/financial-results/"
+    ],
+    "match": "BBUKPLC|Barclays Bank UK",
+    "url": "https://home.barclays/content/dam/home-barclays/documents/investor-relations/ResultAnnouncements/H12026Results/H126%20Barclays%20Bank%20UK%20PLC%20Pillar%203%20Report.pdf"
+   },
+   "ticker": "BARC.L",
+   "parent": "Barclays",
+   "seed": {
+    "metrics": {
+     "cet1": 13.8,
+     "leverage": 4.9,
+     "lcr": 157.5,
+     "nsfr": 151.3,
+     "as_of": "2026-09-30",
+     "page": 6,
+     "source": "https://home.barclays/content/dam/home-barclays/documents/investor-relations/ResultAnnouncements/Q32026Results/Q326-BBUKPLC-Pillar3.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA-"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-07-19",
+     "source": "https://bankcreditratings.co.uk/bank/barclays-bank-uk-plc"
+    }
+   }
+  },
+  {
+   "id": "hsbc",
+   "name": "HSBC UK",
+   "legal": "HSBC UK Bank plc",
+   "type": "bank",
+   "frn": "765112",
+   "brands": [
+    "first direct",
+    "M&S Bank"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.hsbc.com/investors/results-and-announcements/all-reporting/subsidiaries?page=1&take=20",
+     "https://www.hsbc.com/investors/results-and-announcements/all-reporting/subsidiaries?page=2&take=20"
+    ],
+    "match": "hsbc-uk-bank-plc.*pillar"
+   },
+   "ticker": "HSBA.L",
+   "parent": "HSBC Holdings",
+   "seed": {
+    "metrics": {
+     "cet1": 13.1,
+     "leverage": 5.9,
+     "lcr": 154.0,
+     "nsfr": 141.0,
+     "as_of": "2026-09-30",
+     "page": 4,
+     "source": "https://www.hsbc.com/-/files/hsbc/investors/hsbc-results/2026/3q/pdfs/hsbc-uk-bank-plc-ring-fenced-bank/261103-hsbc-uk-bank-plc-pillar-3-disclosures-at-30-september-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA"
+     },
+     "outlooks": {
+      "S&P": "Positive",
+      "Moody's": "Positive",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-11-07",
+     "source": "https://bankcreditratings.co.uk/bank/hsbc-uk-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "santander",
+   "name": "Santander UK",
+   "legal": "Santander UK plc",
+   "type": "bank",
+   "frn": "106054",
+   "brands": [
+    "cahoot"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.santander.co.uk/about-santander/investor-relations/santander-uk-group-holdings-plc"
+    ],
+    "match": "ACRMD",
+    "exclude": "xlsx"
+   },
+   "ticker": "SAN.MC",
+   "parent": "Banco Santander",
+   "seed": {
+    "metrics": {
+     "cet1": 14.0,
+     "leverage": 4.8,
+     "lcr": 175.0,
+     "nsfr": 137.0,
+     "as_of": "2026-09-30",
+     "page": 5,
+     "source": "https://assets.santandermedia.com/adobe/assets/urn:aaid:aem:1d9cad7c-5551-4cfa-b927-5e590b96af9a/original/as/Q3-2026 Santander UK ACRMD.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A",
+      "Moody's": "A1",
+      "Fitch": "AA-"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-10-12",
+     "source": "https://bankcreditratings.co.uk/bank/santander-uk-plc"
+    }
+   }
+  },
+  {
+   "id": "tsb",
+   "name": "TSB",
+   "legal": "TSB Bank plc",
+   "type": "bank",
+   "frn": "191240",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.tsb.co.uk/investors/results-reports.html"
+    ],
+    "match": "pillar|LSD",
+    "url": "https://www.tsb.co.uk/content/dam/tsb-public/documents/investors/rns/LSD-document-Q2-2026.pdf"
+   },
+   "ticker": "SAN.MC",
+   "parent": "Banco Santander",
+   "seed": {
+    "metrics": {
+     "cet1": 16.75,
+     "leverage": 5.56,
+     "lcr": 189.0,
+     "nsfr": 152.0,
+     "as_of": "2026-06-30",
+     "page": 4,
+     "source": "https://www.tsb.co.uk/content/dam/tsb-public/documents/investors/rns/LSD-document-Q2-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "A1"
+     },
+     "outlooks": {
+      "Moody's": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-10-15",
+     "source": "https://bankcreditratings.co.uk/bank/tsb-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "cater-allen",
+   "name": "Cater Allen",
+   "legal": "Cater Allen Limited",
+   "type": "bank",
+   "frn": "178737",
+   "brands": [],
+   "ticker": "SAN.MC",
+   "parent": "Banco Santander",
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/cater-allen-limited"
+    }
+   }
+  },
+  {
+   "id": "nationwide",
+   "name": "Nationwide Building Society",
+   "legal": "Nationwide Building Society",
+   "type": "society",
+   "frn": "106078",
+   "brands": [
+    "Virgin Money",
+    "Clydesdale Bank",
+    "Yorkshire Bank",
+    "Derbyshire Building Society",
+    "Cheshire Building Society",
+    "Dunfermline Building Society"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.nationwide.co.uk/about-us/governance-reports-and-results/results-and-accounts"
+    ],
+    "match": "pillar-3"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 18.8,
+     "leverage": 5.4,
+     "lcr": 180.0,
+     "nsfr": 147.0,
+     "as_of": "2026-09-30",
+     "page": 8,
+     "source": "https://www.nationwide.co.uk/-/assets/nationwidecouk/documents/about/how-we-are-run/results-and-accounts/2026-2027/interim-pillar-3-disclosures-2026-27.pdf?rev=f31564d9a26848e5a74994b3eb8aa788"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA-"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-07-19",
+     "source": "https://bankcreditratings.co.uk/bank/nationwide-building-society"
+    }
+   }
+  },
+  {
+   "id": "coventry",
+   "name": "Coventry Building Society",
+   "legal": "Coventry Building Society",
+   "type": "society",
+   "frn": "150892",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.coventrybuildingsociety.co.uk/member/financial-results.html"
+    ],
+    "match": "pillar-3.*pdf"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 19.3,
+     "leverage": 4.9,
+     "lcr": 232.9,
+     "nsfr": 146.6,
+     "as_of": "2026-09-30",
+     "page": 4,
+     "source": "https://www.coventrybuildingsociety.co.uk/content/dam/cbs/member/pdfs/financial-results/2026/Group-Pillar-3-Disclosures-Sept-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "A3",
+      "Fitch": "A"
+     },
+     "outlooks": {
+      "Moody's": "Positive",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-11-07",
+     "source": "https://bankcreditratings.co.uk/bank/coventry-building-society"
+    }
+   }
+  },
+  {
+   "id": "co-op-bank",
+   "name": "The Co-operative Bank",
+   "legal": "The Co-operative Bank plc",
+   "type": "bank",
+   "frn": "121885",
+   "brands": [
+    "smile"
+   ],
+   "parent": "Coventry Building Society",
+   "metrics_from": "coventry",
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "Moody's": "A3",
+      "Fitch": "A"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": null
+     },
+     "unrated": false,
+     "as_of": "2026-10-24",
+     "source": "https://bankcreditratings.co.uk/bank/co-operative-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "yorkshire",
+   "name": "Yorkshire Building Society",
+   "legal": "Yorkshire Building Society",
+   "type": "society",
+   "frn": "106085",
+   "brands": [
+    "Chelsea Building Society",
+    "Norwich & Peterborough"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.ybs.co.uk/your-society/financial-results"
+    ],
+    "match": "pillar-3"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 19.1,
+     "leverage": 7.1,
+     "lcr": 232.8,
+     "nsfr": 160.7,
+     "as_of": "2026-09-30",
+     "page": 5,
+     "source": "https://www.ybs.co.uk/documents/d/ybs/pillar-3-disclosures-2026-q3"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "A2",
+      "Fitch": "A"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-10-12",
+     "source": "https://bankcreditratings.co.uk/bank/yorkshire-building-society"
+    }
+   }
+  },
+  {
+   "id": "skipton",
+   "name": "Skipton Building Society",
+   "legal": "Skipton Building Society",
+   "type": "society",
+   "frn": "153706",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.skipton.co.uk/about-us/pillar-3-disclosure"
+    ],
+    "match": "pillar-3-20"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 26.9,
+     "leverage": 6.5,
+     "lcr": 174.4,
+     "nsfr": 135.3,
+     "as_of": "2026-09-30",
+     "page": 4,
+     "source": "https://www.skipton.co.uk/content/dam/sbs-sites/skipton-co-uk/documents/about-us/pillar-3-disclosures/pillar-3-2026-september.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "A2",
+      "Fitch": "A"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-11-07",
+     "source": "https://bankcreditratings.co.uk/bank/skipton-building-society"
+    }
+   }
+  },
+  {
+   "id": "leeds",
+   "name": "Leeds Building Society",
+   "legal": "Leeds Building Society",
+   "type": "society",
+   "frn": "164992",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.leedsbuildingsociety.co.uk/your-society/financial-results/"
+    ],
+    "match": "pillar-3"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 23.9,
+     "leverage": 5.54,
+     "lcr": 218.94,
+     "nsfr": 148.42,
+     "as_of": "2026-09-30",
+     "page": 5,
+     "source": "https://www.leedsbuildingsociety.co.uk/_resources/pdfs/your-society-pdfs/pillar-3-disclosures-q3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "A3",
+      "Fitch": "A-"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-10-12",
+     "source": "https://bankcreditratings.co.uk/bank/leeds-building-society"
+    }
+   }
+  },
+  {
+   "id": "principality",
+   "name": "Principality Building Society",
+   "legal": "Principality Building Society",
+   "type": "society",
+   "frn": "155998",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.principality.co.uk/about-us/financial-performance"
+    ],
+    "match": "pillar",
+    "url": "https://www.principality.co.uk/getmedia/8e7ea790-53ba-4fb0-a2a2-321b7368c8df/Pillar-III-2025.pdf"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 18.7,
+     "leverage": 5.3,
+     "lcr": 167.6,
+     "nsfr": 144.0,
+     "as_of": "2025-12-31",
+     "page": 3,
+     "source": "https://www.principality.co.uk/getmedia/8e7ea790-53ba-4fb0-a2a2-321b7368c8df/Pillar-III-2025.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "Baa1",
+      "Fitch": "BBB+"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-10-12",
+     "source": "https://bankcreditratings.co.uk/bank/principality-building-society"
+    }
+   }
+  },
+  {
+   "id": "handelsbanken",
+   "name": "Handelsbanken UK",
+   "legal": "Handelsbanken plc",
+   "type": "bank",
+   "frn": "806852",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.handelsbanken.co.uk/en/about-us/investor-relations"
+    ],
+    "match": "pillar 3"
+   },
+   "ticker": "SHB-A.ST",
+   "parent": "Svenska Handelsbanken",
+   "seed": {
+    "metrics": {
+     "cet1": 17.5,
+     "leverage": 9.4,
+     "lcr": 180.0,
+     "nsfr": 130.0,
+     "as_of": "2025-12-31",
+     "page": 8,
+     "source": "http://www.handelsbanken.co.uk/tron/gbpu/info/contents/v1/document/52-278302"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "AA-",
+      "Moody's": "Aa2",
+      "Fitch": "AA+"
+     },
+     "outlooks": {
+      "S&P": null,
+      "Moody's": null,
+      "Fitch": null
+     },
+     "unrated": false,
+     "as_of": "2026-07-10",
+     "source": "https://bankcreditratings.co.uk/bank/handelsbanken"
+    }
+   }
+  },
+  {
+   "id": "chase",
+   "name": "Chase UK",
+   "legal": "J.P. Morgan Europe Limited",
+   "type": "bank",
+   "frn": "124579",
+   "brands": [],
+   "pillar3": {
+    "url": "https://jpmorganchaseco.gcs-web.com/static-files/a51475c0-d908-423e-b8de-6410d277a867",
+    "only": "template for JPMEL £"
+   },
+   "ticker": "JPM",
+   "parent": "JPMorgan Chase",
+   "seed": {
+    "metrics": {
+     "cet1": 249.23,
+     "lcr": 241.17,
+     "nsfr": 155.44,
+     "as_of": "2025-12-31",
+     "page": 9,
+     "source": "https://jpmorganchaseco.gcs-web.com/static-files/a51475c0-d908-423e-b8de-6410d277a867"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/chase-uk"
+    }
+   }
+  },
+  {
+   "id": "marcus",
+   "name": "Marcus by Goldman Sachs",
+   "legal": "Goldman Sachs International Bank",
+   "type": "bank",
+   "frn": "124659",
+   "brands": [
+    "Goldman Sachs International Bank"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.goldmansachs.com/disclosures/index.html"
+    ],
+    "match": "gsguk-.*pillar-3"
+   },
+   "ticker": "GS",
+   "parent": "Goldman Sachs",
+   "metrics_note": "Figures are for Goldman Sachs Group UK, the parent group in the UK, not the savings bank alone.",
+   "seed": {
+    "metrics": {
+     "cet1": 12.56,
+     "leverage": 4.72,
+     "lcr": 193.49,
+     "nsfr": 117.06,
+     "as_of": "2026-09-30",
+     "page": 12,
+     "source": "https://www.goldmansachs.com/disclosures/gsguk-q3-2026-pillar-3.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "S&P": "A+",
+      "Moody's": "A1",
+      "Fitch": "AA-"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Positive"
+     },
+     "unrated": false,
+     "as_of": "2026-10-24",
+     "source": "https://bankcreditratings.co.uk/bank/goldman-sachs-international-bank"
+    }
+   }
+  },
+  {
+   "id": "starling",
+   "name": "Starling Bank",
+   "legal": "Starling Bank Limited",
+   "type": "bank",
+   "frn": "730166",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.starlingbank.com/investors/"
+    ],
+    "match": "pillar3-20",
+    "url": "https://www.starlingbank.com/docs/annual-reports/Pillar3-2026.pdf"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 28.58,
+     "leverage": 8.91,
+     "lcr": 569.01,
+     "nsfr": 246.87,
+     "as_of": "2026-03-31",
+     "page": 23,
+     "source": "https://www.starlingbank.com/docs/annual-reports/Pillar3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "Baa2"
+     },
+     "outlooks": {
+      "Moody's": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-06-11",
+     "source": "https://bankcreditratings.co.uk/bank/starling-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "monzo",
+   "name": "Monzo",
+   "legal": "Monzo Bank Limited",
+   "type": "bank",
+   "frn": "730427",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://monzo.com/annual-report"
+    ],
+    "match": "MBL-Pillar"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 27.28,
+     "leverage": 8.32,
+     "lcr": 1038.69,
+     "nsfr": 744.92,
+     "as_of": "2026-03-31",
+     "page": 7,
+     "source": "https://monzo.com/annual-report/2026/Monzo-MBL-Pillar-3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/monzo-bank-ltd"
+    }
+   }
+  },
+  {
+   "id": "revolut",
+   "name": "Revolut",
+   "legal": "Revolut NewCo UK Ltd",
+   "type": "bank",
+   "frn": "981170",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "S&P": "BBB+"
+     },
+     "unrated": false,
+     "as_of": "2026-12-28",
+     "source": "https://bankcreditratings.co.uk/safest-uk-banks"
+    }
+   }
+  },
+  {
+   "id": "atom",
+   "name": "Atom Bank",
+   "legal": "Atom Bank plc",
+   "type": "bank",
+   "frn": "661960",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.atombank.co.uk/investor-information/"
+    ],
+    "match": "pillar-3"
+   },
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/atom-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "zopa",
+   "name": "Zopa Bank",
+   "legal": "Zopa Bank Limited",
+   "type": "bank",
+   "frn": "800542",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.zopa.com/investor-information"
+    ],
+    "match": "pillar-3"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 14.54,
+     "leverage": 11.36,
+     "lcr": 484.0,
+     "nsfr": 225.0,
+     "as_of": "2025-12-31",
+     "page": 15,
+     "source": "https://www.datocms-assets.com/23873/1773842098-12-25-pillar-3-disclosures.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/zopa-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "oaknorth",
+   "name": "OakNorth Bank",
+   "legal": "OakNorth Bank plc",
+   "type": "bank",
+   "frn": "629564",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.oaknorth.co.uk/pillar-3-disclosures/"
+    ],
+    "match": "pillar"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 15.5,
+     "leverage": 16.0,
+     "lcr": 478.0,
+     "nsfr": 190.0,
+     "as_of": "2025-12-31",
+     "page": 15,
+     "source": "https://oaknorth.co.uk/wp-content/uploads/2026/04/Pillar-3-Disclosures-OakNorth-Bank-Plc-2025-1.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/oaknorth-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "metro",
+   "name": "Metro Bank",
+   "legal": "Metro Bank PLC",
+   "type": "bank",
+   "frn": "488982",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.metrobankonline.co.uk/investor-relations"
+    ],
+    "match": "pillar-3"
+   },
+   "ticker": "MTRO.L",
+   "seed": {
+    "metrics": {
+     "cet1": 12.3,
+     "leverage": 7.4,
+     "lcr": 288.0,
+     "nsfr": 159.0,
+     "as_of": "2026-06-30",
+     "page": 2,
+     "source": "https://www.metrobankonline.co.uk/globalassets/documents/investor_documents/metro-bank-pillar-3-30-june-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Fitch": "BB"
+     },
+     "outlooks": {
+      "Fitch": "Positive"
+     },
+     "unrated": false,
+     "as_of": "2026-08-15",
+     "source": "https://bankcreditratings.co.uk/bank/metro-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "aldermore",
+   "name": "Aldermore",
+   "legal": "Aldermore Bank PLC",
+   "type": "bank",
+   "frn": "204503",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.aldermore.co.uk/investors/results-and-presentations"
+    ],
+    "match": "pillar"
+   },
+   "parent": "FirstRand",
+   "seed": {
+    "metrics": {
+     "cet1": 13.6,
+     "leverage": 8.3,
+     "lcr": 169.7,
+     "nsfr": 128.9,
+     "as_of": "2026-06-30",
+     "page": 6,
+     "source": "https://www.aldermore.co.uk/media/0wylhhas/pillar-3-fy-2026-aldermore-group.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "Baa1"
+     },
+     "outlooks": {
+      "Moody's": "Negative"
+     },
+     "unrated": false,
+     "as_of": "2026-10-22",
+     "source": "https://bankcreditratings.co.uk/bank/aldermore-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "paragon",
+   "name": "Paragon Bank",
+   "legal": "Paragon Bank PLC",
+   "type": "bank",
+   "frn": "604551",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.paragonbankinggroup.co.uk/investors/reports-results-presentations"
+    ],
+    "match": "pillar",
+    "url": "http://www.rns-pdf.londonstockexchange.com/rns/5425G_1-2026-6-1.pdf"
+   },
+   "ticker": "PAG.L",
+   "seed": {
+    "metrics": {
+     "cet1": 13.5,
+     "leverage": 7.2,
+     "lcr": 145.6,
+     "nsfr": 134.9,
+     "as_of": "2026-03-31",
+     "page": 4,
+     "source": "https://www.paragonbankinggroup.co.uk/resources/paragon-group/documents/reports-presentations/2026/2026-pillar-iii"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "Baa1",
+      "Fitch": "BBB+"
+     },
+     "outlooks": {
+      "Moody's": null,
+      "Fitch": null
+     },
+     "unrated": false,
+     "as_of": "2026-02-23",
+     "source": "https://bankcreditratings.co.uk/bank/paragon-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "kent-reliance",
+   "name": "Kent Reliance (OneSavings Bank)",
+   "legal": "OneSavings Bank plc",
+   "type": "bank",
+   "frn": "530504",
+   "brands": [
+    "OneSavings Bank"
+   ],
+   "pillar3": {
+    "index": [
+     "https://www.osb.co.uk/investors/results-reports-presentations/"
+    ],
+    "match": "pillar-3"
+   },
+   "ticker": "OSB.L",
+   "parent": "OSB Group",
+   "seed": {
+    "metrics": {
+     "cet1": 15.1,
+     "leverage": 7.1,
+     "lcr": 170.1,
+     "nsfr": 139.9,
+     "as_of": "2026-09-30",
+     "page": 4,
+     "source": "https://www.osb.co.uk/media/ub1htlqn/group-pillar-3-disclosures-q3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Moody's": "Baa1",
+      "Fitch": "BBB"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-08-05",
+     "source": "https://bankcreditratings.co.uk/bank/onesavings-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "charter-savings",
+   "name": "Charter Savings Bank",
+   "legal": "Charter Court Financial Services Limited",
+   "type": "bank",
+   "frn": "494549",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.osb.co.uk/investors/results-reports-presentations/"
+    ],
+    "match": "pillar-3"
+   },
+   "ticker": "OSB.L",
+   "parent": "OSB Group",
+   "seed": {
+    "metrics": {
+     "cet1": 15.1,
+     "leverage": 7.1,
+     "lcr": 170.1,
+     "nsfr": 139.9,
+     "as_of": "2026-09-30",
+     "page": 4,
+     "source": "https://www.osb.co.uk/media/ub1htlqn/group-pillar-3-disclosures-q3-2026.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Fitch": "BBB"
+     },
+     "outlooks": {
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-08-05",
+     "source": "https://bankcreditratings.co.uk/bank/charter-court-financial-services-limited"
+    }
+   }
+  },
+  {
+   "id": "investec",
+   "name": "Investec",
+   "legal": "Investec Bank plc",
+   "type": "bank",
+   "frn": "172330",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.investec.com/en_gb/welcome-to-investec/about-us/investor-relations/integrated-reporting.html"
+    ],
+    "match": "pillar"
+   },
+   "ticker": "INVP.L",
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "Moody's": "A1",
+      "Fitch": "A-"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": null
+     },
+     "unrated": false,
+     "as_of": "2024-09-20",
+     "source": "https://bankcreditratings.co.uk/bank/investec-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "close-brothers",
+   "name": "Close Brothers Savings",
+   "legal": "Close Brothers Limited",
+   "type": "bank",
+   "frn": "124750",
+   "brands": [],
+   "ticker": "CBG.L",
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "Moody's": "A3",
+      "Fitch": "BBB"
+     },
+     "outlooks": {
+      "Moody's": "Negative",
+      "Fitch": "Negative"
+     },
+     "unrated": false,
+     "as_of": "2026-04-17",
+     "source": "https://bankcreditratings.co.uk/bank/close-brothers-limited"
+    }
+   }
+  },
+  {
+   "id": "shawbrook",
+   "name": "Shawbrook Bank",
+   "legal": "Shawbrook Bank Limited",
+   "type": "bank",
+   "frn": "204574",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.shawbrook.co.uk/investors/"
+    ],
+    "match": "pillar"
+   },
+   "ticker": "SHAW.L",
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/shawbrook-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "allica",
+   "name": "Allica Bank",
+   "legal": "Allica Bank Limited",
+   "type": "bank",
+   "frn": "821851",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.allica.bank/investor-relations"
+    ],
+    "match": "pillar"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 13.4,
+     "leverage": 7.3,
+     "lcr": 220.8,
+     "nsfr": 138.8,
+     "as_of": "2025-12-31",
+     "page": 2,
+     "source": "https://www.allica.bank/hubfs/pdf/Pillar-3-Report-2025_Allica.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/allica-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "hampshire-trust",
+   "name": "Hampshire Trust Bank",
+   "legal": "Hampshire Trust Bank plc",
+   "type": "bank",
+   "frn": "204601",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.htb.co.uk/investor-relations/"
+    ],
+    "match": "pillar"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 13.2,
+     "leverage": 7.6,
+     "lcr": 346.9,
+     "nsfr": 158.9,
+     "as_of": "2025-12-31",
+     "page": 10,
+     "source": "https://www.htb.co.uk/htbcontent/uploads/2026/04/HTB_Pillar_3_Disclosures_2025.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/hampshire-trust-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "secure-trust",
+   "name": "Secure Trust Bank",
+   "legal": "Secure Trust Bank PLC",
+   "type": "bank",
+   "frn": "204550",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.securetrustbank.com/investor-relations"
+    ],
+    "match": "pillar"
+   },
+   "ticker": "STB.L",
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/secure-trust-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "utb",
+   "name": "United Trust Bank",
+   "legal": "United Trust Bank Limited",
+   "type": "bank",
+   "frn": "204463",
+   "brands": [],
+   "pillar3": {
+    "url": "https://www.utbank.co.uk/wp-content/uploads/2026/03/UTB-Partners-Pillar-3-Disclosure-2025.pdf"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 14.01,
+     "leverage": 10.1,
+     "lcr": 398.42,
+     "nsfr": 139.71,
+     "as_of": "2025-12-31",
+     "page": 7,
+     "source": "https://www.utbank.co.uk/wp-content/uploads/2026/03/UTB-Partners-Pillar-3-Disclosure-2025.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/united-trust-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "vanquis",
+   "name": "Vanquis Bank",
+   "legal": "Vanquis Bank Limited",
+   "type": "bank",
+   "frn": "221156",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.vanquis.com/investors/results-reports-presentations/"
+    ],
+    "match": "pillar"
+   },
+   "ticker": "VANQ.L",
+   "seed": {
+    "metrics": {
+     "cet1": 15.6,
+     "leverage": 10.7,
+     "lcr": 280.0,
+     "as_of": "2026-06-30",
+     "page": 3,
+     "source": "https://www.vanquis.com/wp-content/uploads/2026/07/Vanquis-Banking-Group-PLC-Pillar-3-Disclosures-1H26.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Fitch": "BB-"
+     },
+     "outlooks": {
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-12-22",
+     "source": "https://bankcreditratings.co.uk/bank/vanquis-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "kroo",
+   "name": "Kroo Bank",
+   "legal": "Kroo Bank Ltd",
+   "type": "bank",
+   "frn": "953772",
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://kroo.com/pillar-3-disclosures"
+    ],
+    "match": "pillar"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 24.0,
+     "leverage": 21.2,
+     "lcr": 758.0,
+     "as_of": "2024-12-31",
+     "page": 10,
+     "source": "https://kroo.com/files/kroo-pillar-3-disclosures-2024.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/kroo-bank-ltd"
+    }
+   }
+  },
+  {
+   "id": "unity-trust",
+   "name": "Unity Trust Bank",
+   "legal": "Unity Trust Bank plc",
+   "type": "bank",
+   "frn": "204570",
+   "brands": [],
+   "pillar3": {
+    "url": "https://assets.unity.co.uk/Unity-Trust-Bank-PILLAR3-2025.pdf"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 24.33,
+     "leverage": 12.67,
+     "nsfr": 148.7,
+     "as_of": "2025-12-31",
+     "page": 6,
+     "source": "https://assets.unity.co.uk/Unity-Trust-Bank-PILLAR3-2025.pdf"
+    },
+    "ratings": {
+     "ratings": {
+      "Fitch": "BBB-"
+     },
+     "outlooks": {
+      "Fitch": null
+     },
+     "unrated": false,
+     "as_of": "2025-07-14",
+     "source": "https://bankcreditratings.co.uk/bank/unity-trust-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "aib-ni",
+   "name": "AIB (NI)",
+   "legal": "AIB Group (UK) p.l.c.",
+   "type": "bank",
+   "frn": "122088",
+   "brands": [
+    "Allied Irish Bank (GB)"
+   ],
+   "ticker": "A5G.IR",
+   "parent": "AIB Group",
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "Moody's": "A1"
+     },
+     "outlooks": {
+      "Moody's": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-10-24",
+     "source": "https://bankcreditratings.co.uk/bank/aib-group-uk-plc"
+    }
+   }
+  },
+  {
+   "id": "bank-of-ireland-uk",
+   "name": "Bank of Ireland UK",
+   "legal": "Bank of Ireland (UK) plc",
+   "type": "bank",
+   "frn": "512956",
+   "brands": [
+    "Post Office Money savings"
+   ],
+   "ticker": "BIRG.IR",
+   "parent": "Bank of Ireland Group",
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "Moody's": "A2",
+      "Fitch": "A+"
+     },
+     "outlooks": {
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-08-28",
+     "source": "https://bankcreditratings.co.uk/bank/bank-of-ireland-uk"
+    }
+   }
+  },
+  {
+   "id": "al-rayan",
+   "name": "Al Rayan Bank",
+   "legal": "Al Rayan Bank",
+   "type": "bank",
+   "frn": "229148",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "Moody's": "A2"
+     },
+     "outlooks": {
+      "Moody's": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-05-11",
+     "source": "https://bankcreditratings.co.uk/bank/al-rayan-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "arbuthnot",
+   "name": "Arbuthnot Latham",
+   "legal": "Arbuthnot Latham",
+   "type": "bank",
+   "frn": "143336",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/arbuthnot-latham-and-co"
+    }
+   }
+  },
+  {
+   "id": "brown-shipley",
+   "name": "Brown Shipley",
+   "legal": "Brown Shipley",
+   "type": "bank",
+   "frn": "124548",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/brown-shipley-and-co-limited"
+    }
+   }
+  },
+  {
+   "id": "c-hoare",
+   "name": "C. Hoare & Co",
+   "legal": "C. Hoare & Co",
+   "type": "bank",
+   "frn": "122093",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/c-hoare-and-co"
+    }
+   }
+  },
+  {
+   "id": "cambridge-counties",
+   "name": "Cambridge & Counties Bank",
+   "legal": "Cambridge & Counties Bank",
+   "type": "bank",
+   "frn": "579415",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/cambridge-and-counties-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "cynergy",
+   "name": "Cynergy Bank",
+   "legal": "Cynergy Bank",
+   "type": "bank",
+   "frn": "575105",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/cynergy-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "danske",
+   "name": "Danske Bank UK",
+   "legal": "Danske Bank UK",
+   "type": "bank",
+   "frn": "124655",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/danske-bank"
+    }
+   }
+  },
+  {
+   "id": "ford-money",
+   "name": "Ford Money (FCE Bank)",
+   "legal": "Ford Money (FCE Bank)",
+   "type": "bank",
+   "frn": "204469",
+   "brands": [
+    "Ford Money"
+   ],
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "S&P": "BBB-",
+      "Moody's": "Baa1",
+      "Fitch": "BBB-"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-06-30",
+     "source": "https://bankcreditratings.co.uk/bank/fce-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "gatehouse",
+   "name": "Gatehouse Bank",
+   "legal": "Gatehouse Bank",
+   "type": "bank",
+   "frn": "475346",
+   "brands": []
+  },
+  {
+   "id": "gb-bank",
+   "name": "GB Bank",
+   "legal": "GB Bank",
+   "type": "bank",
+   "frn": "850286",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/gb-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "hampden",
+   "name": "Hampden Bank",
+   "legal": "Hampden Bank",
+   "type": "bank",
+   "frn": "606934",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/hampden-and-co"
+    }
+   }
+  },
+  {
+   "id": "hodge",
+   "name": "Hodge Bank",
+   "legal": "Hodge Bank",
+   "type": "bank",
+   "frn": "204439",
+   "brands": [
+    "Julian Hodge Bank"
+   ],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/julian-hodge-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "monument",
+   "name": "Monument Bank",
+   "legal": "Monument Bank",
+   "type": "bank",
+   "frn": "849724",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/monument-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "oxbury",
+   "name": "Oxbury Bank",
+   "legal": "Oxbury Bank",
+   "type": "bank",
+   "frn": "834822",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/oxbury-bank-plc"
+    }
+   }
+  },
+  {
+   "id": "rci",
+   "name": "RCI Bank UK",
+   "legal": "RCI Bank UK",
+   "type": "bank",
+   "frn": "815220",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/rci-bank-uk-limited"
+    }
+   }
+  },
+  {
+   "id": "recognise",
+   "name": "Recognise Bank",
+   "legal": "Recognise Bank",
+   "type": "bank",
+   "frn": "204409",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/recognise-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "reliance",
+   "name": "Reliance Bank",
+   "legal": "Reliance Bank",
+   "type": "bank",
+   "frn": "204537",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/reliance-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "tandem",
+   "name": "Tandem Bank",
+   "legal": "Tandem Bank",
+   "type": "bank",
+   "frn": "204479",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/tandem-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "charity-bank",
+   "name": "The Charity Bank",
+   "legal": "The Charity Bank",
+   "type": "bank",
+   "frn": "207701",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/the-charity-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "triodos",
+   "name": "Triodos Bank UK",
+   "legal": "Triodos Bank UK",
+   "type": "bank",
+   "frn": "817008",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "Fitch": "BBB"
+     },
+     "outlooks": {
+      "Fitch": null
+     },
+     "unrated": false,
+     "as_of": "2026-07-10",
+     "source": "https://bankcreditratings.co.uk/bank/triodos-bank-uk"
+    }
+   }
+  },
+  {
+   "id": "weatherbys",
+   "name": "Weatherbys Bank",
+   "legal": "Weatherbys Bank",
+   "type": "bank",
+   "frn": "204571",
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2026-12-29",
+     "source": "https://bankcreditratings.co.uk/bank/weatherbys-bank-limited"
+    }
+   }
+  },
+  {
+   "id": "newcastle",
+   "name": "Newcastle Building Society",
+   "legal": "Newcastle Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.newcastle.co.uk/investor-relations"
+    ],
+    "match": "pillar"
+   },
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "west-brom",
+   "name": "West Bromwich Building Society",
+   "legal": "West Bromwich Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "pillar3": {
+    "index": [
+     "https://www.westbrom.co.uk/about-us/financial-information"
+    ],
+    "match": "pillar"
+   },
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "nottingham",
+   "name": "Nottingham Building Society",
+   "legal": "Nottingham Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "pillar3": {
+    "url": "https://www.thenottingham.com/media/lynbwl3f/2026-interim-pillar-3-disclosures.pdf"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 14.3,
+     "leverage": 5.1,
+     "lcr": 257.3,
+     "as_of": "2026-06-30",
+     "page": 3,
+     "source": "https://www.thenottingham.com/media/lynbwl3f/2026-interim-pillar-3-disclosures.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "cumberland",
+   "name": "Cumberland Building Society",
+   "legal": "Cumberland Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "family",
+   "name": "National Counties Building Society",
+   "legal": "National Counties Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [
+    "Family Building Society"
+   ],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "progressive",
+   "name": "Progressive Building Society",
+   "legal": "Progressive Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "cambridge",
+   "name": "Cambridge Building Society",
+   "legal": "Cambridge Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "newbury",
+   "name": "Newbury Building Society",
+   "legal": "Newbury Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "monmouthshire",
+   "name": "Monmouthshire Building Society",
+   "legal": "Monmouthshire Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "saffron",
+   "name": "Saffron Building Society",
+   "legal": "Saffron Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "pillar3": {
+    "url": "https://www.saffronbs.co.uk/sites/default/files/2026-03/Pillar%203%20Disclosure%202025%20FINAL.pdf"
+   },
+   "seed": {
+    "metrics": {
+     "cet1": 15.3,
+     "leverage": 5.1,
+     "lcr": 215.9,
+     "nsfr": 164.9,
+     "as_of": "2025-12-31",
+     "page": 6,
+     "source": "https://www.saffronbs.co.uk/sites/default/files/2026-03/Pillar%203%20Disclosure%202025%20FINAL.pdf"
+    },
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "furness",
+   "name": "Furness Building Society",
+   "legal": "Furness Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "leek",
+   "name": "Leek United Building Society",
+   "legal": "Leek United Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "darlington",
+   "name": "Darlington Building Society",
+   "legal": "Darlington Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "suffolk",
+   "name": "Suffolk Building Society",
+   "legal": "Suffolk Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "scottish",
+   "name": "Scottish Building Society",
+   "legal": "Scottish Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "hinckley-rugby",
+   "name": "Hinckley & Rugby Building Society",
+   "legal": "Hinckley & Rugby Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "marsden",
+   "name": "Marsden Building Society",
+   "legal": "Marsden Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "market-harborough",
+   "name": "Market Harborough Building Society",
+   "legal": "Market Harborough Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "melton",
+   "name": "Melton Mowbray Building Society",
+   "legal": "Melton Mowbray Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "swansea",
+   "name": "Swansea Building Society",
+   "legal": "Swansea Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "dudley",
+   "name": "Dudley Building Society",
+   "legal": "Dudley Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "tipton",
+   "name": "Tipton & Coseley Building Society",
+   "legal": "Tipton & Coseley Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "loughborough",
+   "name": "Loughborough Building Society",
+   "legal": "Loughborough Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "mansfield",
+   "name": "Mansfield Building Society",
+   "legal": "Mansfield Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "vernon",
+   "name": "Vernon Building Society",
+   "legal": "Vernon Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "hanley",
+   "name": "Hanley Economic Building Society",
+   "legal": "Hanley Economic Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "harpenden",
+   "name": "Harpenden Building Society",
+   "legal": "Harpenden Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "bath",
+   "name": "Bath Building Society",
+   "legal": "Bath Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "chorley",
+   "name": "Chorley Building Society",
+   "legal": "Chorley Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "teachers",
+   "name": "Teachers Building Society",
+   "legal": "Teachers Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "buckinghamshire",
+   "name": "Buckinghamshire Building Society",
+   "legal": "Buckinghamshire Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "ecology",
+   "name": "Ecology Building Society",
+   "legal": "Ecology Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "stafford",
+   "name": "Stafford Building Society",
+   "legal": "Stafford Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "beverley",
+   "name": "Beverley Building Society",
+   "legal": "Beverley Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "earl-shilton",
+   "name": "Earl Shilton Building Society",
+   "legal": "Earl Shilton Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "penrith",
+   "name": "Penrith Building Society",
+   "legal": "Penrith Building Society",
+   "type": "society",
+   "frn": null,
+   "brands": [],
+   "seed": {
+    "ratings": {
+     "ratings": {},
+     "unrated": true,
+     "as_of": "2026-12-15",
+     "source": "https://bankcreditratings.co.uk/safest-building-societies-uk"
+    }
+   }
+  },
+  {
+   "id": "nsandi",
+   "name": "NS&I (Premium Bonds, Direct Saver)",
+   "legal": "National Savings and Investments (HM Treasury)",
+   "type": "treasury",
+   "frn": null,
+   "brands": [
+    "Premium Bonds",
+    "Direct Saver",
+    "Income Bonds"
+   ],
+   "seed": {
+    "ratings": {
+     "ratings": {
+      "S&P": "AA",
+      "Moody's": "Aa3",
+      "Fitch": "AA-"
+     },
+     "outlooks": {
+      "S&P": "Stable",
+      "Moody's": "Stable",
+      "Fitch": "Stable"
+     },
+     "unrated": false,
+     "as_of": "2026-10-09",
+     "source": "https://bankcreditratings.co.uk/uk-credit-rating"
+    }
+   }
+  }
+ ]
+}

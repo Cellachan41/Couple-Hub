@@ -1,0 +1,296 @@
+"""Run with: python -m unittest discover tests"""
+import io
+import json
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+import zipfile
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import app as web  # noqa: E402
+import engine  # noqa: E402
+import pillar3  # noqa: E402
+import sources  # noqa: E402
+import updater  # noqa: E402
+
+ON = date(2026, 12, 29)
+BANKS = {"x": {"type": "bank"}, "y": {"type": "bank"}, "z": {"type": "society"}, "gov": {"type": "treasury"}, "fund": {"type": "mmf"}}
+MERGE = [{"from": "x", "into": "y", "date": "2027-01-01", "status": "confirmed"}]
+
+
+def hold(i, bank, owner, amount, **k):
+    return {"id": i, "bank_id": bank, "owner": owner, "amount": amount, **k}
+
+
+def run(holdings, on=ON, scores=None, mergers=MERGE):
+    return engine.assess(holdings, BANKS, scores or {"x": 8, "y": 7, "z": 6, "gov": 9.2, "fund": 9}, mergers, on)
+
+
+class Fscs(unittest.TestCase):
+    def cover(self, *h, **k):
+        c = run(list(h), **k)["cover"]
+        return tuple(round(c[x]) for x in ("fscs", "thb", "treasury", "exposed"))
+
+    def test_fund_grades(self):
+        for g in ("AAAmmf", "AAAm", "Aaa-mf", "AAA"):
+            self.assertTrue(engine.clean_grade(g), g)
+        self.assertFalse(engine.clean_grade("AAAxyz"))
+
+    def test_single_and_joint_limits(self):
+        self.assertEqual(self.cover(hold(1, "x", "a", 150000)), (120000, 0, 0, 30000))
+        self.assertEqual(self.cover(hold(1, "x", "joint", 240000)), (240000, 0, 0, 0))
+        self.assertEqual(self.cover(hold(1, "x", "joint", 300000)), (240000, 0, 0, 60000))
+
+    def test_joint_share_adds_to_own_account(self):
+        # A has 100k alone + 50k of the joint = 150k; B has 50k
+        self.assertEqual(self.cover(hold(1, "x", "a", 100000), hold(2, "x", "joint", 100000)), (170000, 0, 0, 30000))
+
+    def test_partners_have_separate_limits(self):
+        self.assertEqual(self.cover(hold(1, "x", "a", 120000), hold(2, "x", "b", 120000)), (240000, 0, 0, 0))
+
+    def test_merger_combines_limits_on_the_day(self):
+        h = [hold(1, "x", "a", 120000), hold(2, "y", "a", 120000)]
+        self.assertEqual(self.cover(*h)[3], 0)
+        self.assertEqual(self.cover(*h, on=date(2027, 1, 1))[3], 120000)
+        o = engine.outlook(h, BANKS, {}, MERGE, {}, ON)
+        self.assertEqual([(e["date"], round(e["change"])) for e in o], [("2027-01-01", 120000)])
+
+    def test_temporary_high_balance(self):
+        h = hold(1, "x", "a", 500000, thb=True, thb_start="2026-10-01")
+        self.assertEqual(self.cover(h), (120000, 380000, 0, 0))
+        self.assertEqual(self.cover(h, on=date(2027, 3, 31), mergers=[])[3], 0)
+        self.assertEqual(self.cover(h, on=date(2027, 4, 1), mergers=[])[3], 380000)
+        self.assertEqual(self.cover(hold(1, "x", "a", 2000000, thb=True, thb_start="2026-12-01")), (120000, 1400000, 0, 480000))
+        self.assertEqual(self.cover({**h, "thb_amount": 100000}), (120000, 100000, 0, 280000))
+        self.assertEqual(self.cover({**h, "owner": "joint", "amount": 3040000}), (240000, 2800000, 0, 0))
+
+    def test_not_yet_started_or_month_end(self):
+        self.assertEqual(self.cover(hold(1, "x", "a", 200000, thb=True, thb_start="2027-02-01"))[1], 0)
+        self.assertEqual(engine.add_months(date(2026, 8, 31), 6), date(2027, 2, 28))
+
+    def test_treasury_and_funds(self):
+        self.assertEqual(self.cover(hold(1, "gov", "a", 900000)), (0, 0, 900000, 0))
+        self.assertEqual(self.cover(hold(1, "fund", "a", 50000)), (0, 0, 0, 50000))
+
+    def test_totals_always_reconcile(self):
+        r = run([hold(1, "x", "a", 333333.33), hold(2, "x", "joint", 77777.77), hold(3, "gov", "b", 5), hold(4, "z", "b", 0)])
+        self.assertAlmostEqual(sum(r["cover"].values()), r["total"], 4)
+
+    def test_portfolio_score(self):
+        self.assertEqual(run([hold(1, "x", "a", 100000)])["score"], 9.5)
+        spread = run([hold(1, "x", "a", 300000), hold(2, "z", "b", 300000)])["score"]
+        lump = run([hold(1, "x", "a", 600000)])["score"]
+        self.assertLess(lump, spread)  # concentration costs points, even at the stronger bank
+        self.assertIsNone(run([])["score"])
+
+    def test_spread(self):
+        t = [{"bank_id": "x", "owner": "a"}, {"bank_id": "x", "owner": "joint"}, {"bank_id": "z", "owner": "b"}]
+        amounts, left = engine.spread(500000, t, BANKS, [], [], ON)
+        self.assertAlmostEqual(sum(amounts) + left, 500000, 1)
+        c = run([hold(i, x["bank_id"], x["owner"], a) for i, (x, a) in enumerate(zip(t, amounts))], mergers=[])
+        self.assertLess(c["cover"]["exposed"], 1)
+        t = [{"bank_id": "x", "owner": "a"}, {"bank_id": "y", "owner": "a"}]
+        self.assertEqual(engine.spread(240000, t, BANKS, [], MERGE, date(2027, 1, 1))[1], 120000)
+        self.assertEqual(engine.spread(100000, t[:1], BANKS, [hold(9, "x", "a", 90000)], [], ON), ([30000], 70000))
+
+
+class Scores(unittest.TestCase):
+    full = {"ratings": {"S&P": "A+", "Moody's": "A1", "Fitch": "AA-"}, "cet1": 14, "leverage": 5, "lcr": 140, "nsfr": 120}
+
+    def test_agencies_line_up(self):
+        self.assertEqual(engine.clean_grade("Aa3"), "AA-")
+        self.assertEqual(engine.clean_grade("Baa3"), "BBB-")
+        self.assertEqual(engine.clean_grade("Caa3"), "CCC-")
+        self.assertEqual(engine.clean_grade("bbb+"), "BBB+")
+        self.assertIsNone(engine.clean_grade("nonsense"))
+
+    def test_better_numbers_never_lower_the_score(self):
+        for k in engine.SCALES:
+            last = 0
+            for x in range(1, 400):
+                s = engine.score_bank({**self.full, k: x})["score"]
+                self.assertGreaterEqual(s, last)
+                last = s
+
+    def test_ceilings(self):
+        strong = {"cet1": 40, "leverage": 20, "lcr": 900, "nsfr": 300}
+        self.assertEqual(engine.score_bank({**strong, "unrated": True})["score"], 6.5)
+        self.assertEqual(engine.score_bank({**strong, "ratings": {"Fitch": "BB"}})["score"], 5.0)
+
+    def test_floor_goes_when_a_ratio_is_near_its_minimum(self):
+        big = {"ratings": {"S&P": "AA-"}, "cet1": 11, "leverage": 4.2, "lcr": 124, "nsfr": 129}
+        self.assertEqual(engine.score_bank(big)["score"], 8.0)
+        self.assertLess(engine.score_bank({**big, "lcr": 101})["score"], 7)
+
+    def test_too_little_data(self):
+        self.assertIsNone(engine.score_bank({"unrated": True})["score"])
+        self.assertIsNone(engine.score_bank({"cet1": 15})["score"])
+        self.assertIsNone(engine.score_bank({"type": "mmf"})["score"])
+
+
+class Reports(unittest.TestCase):
+    KM1 = ("UK KM1 - Key metrics 30 June 2026 31 March 2026 1 Common Equity Tier 1 (CET1) capital 2,989 2,911 "
+           "5 Common Equity Tier 1 ratio (%) 13.6% 13.4% Leverage ratio 13 Leverage ratio total exposure measure 75,352 75,880 "
+           "14 Leverage ratio excluding claims on central banks (%) 5.1% 5.2% Liquidity coverage ratio 15 Total HQLA 12,423 "
+           "17 Liquidity coverage ratio (%) 134% 135% 20 NSFR ratio (%) 118% 118%")
+
+    def read(self, t):
+        r = pillar3.parse_text([t])
+        return tuple(r.get(k) for k in ("cet1", "leverage", "lcr", "nsfr", "as_of"))
+
+    def test_standard_table(self):
+        self.assertEqual(self.read(self.KM1), (13.6, 5.1, 134, 118, "2026-06-30"))
+
+    def test_row_number_is_not_a_ratio(self):
+        self.assertEqual(self.read(self.KM1.replace("ratio excluding claims on central banks (%)", "ratio (%)"))[1], 5.1)
+
+    def test_footnotes(self):
+        t = self.KM1.replace("central banks (%) 5.1%", "central banks (%) 2 5.1%").replace("coverage ratio (%) 134%", "coverage ratio (%)4 134%")
+        self.assertEqual(self.read(t)[1:3], (5.1, 134))
+
+    def test_oldest_first(self):
+        t = self.KM1.replace("30 June 2026 31 March 2026", "31 March 2026 30 June 2026")
+        self.assertEqual(self.read(t)[0], 13.4)
+
+    def test_nothing_found(self):
+        self.assertEqual(pillar3.parse_text(["Chairman's statement", "CET1 ratio 14%"]), {})
+        self.assertEqual(pillar3.parse_text([]), {})
+
+    def test_periods(self):
+        for t, want in [("pillar-3-2026-september.pdf", (2026, 9)), ("Q326-BBUKPLC-Pillar3.pdf", (2026, 9)), ("2026/q2/2026-lb-hy-pillar-3.pdf", (2026, 6)),
+                        ("Pillar 3 Disclosures at 30 September 2026", (2026, 9)), ("OakNorth-Bank-Plc-2025-1.pdf", (2025, 12))]:
+            self.assertEqual(sources.period_of(t), want, t)
+
+
+class Safety(unittest.TestCase):
+    def test_private_addresses_refused(self):
+        for u in ("http://127.0.0.1/x", "http://192.168.1.1/", "file:///c:/x", "http://localhost:8765/", "ftp://example.com"):
+            with self.assertRaises(ValueError):
+                sources._check_public(u)
+
+    def test_zip_checks(self):
+        def z(**files):
+            b = io.BytesIO()
+            with zipfile.ZipFile(b, "w") as f:
+                for n, t in files.items():
+                    f.writestr(n, t)
+            return b.getvalue()
+        for bad in (b"not a zip", z(**{"../evil.txt": "x"}), z(**{"readme.txt": "x"})):
+            with tempfile.TemporaryDirectory() as t, self.assertRaises(ValueError):
+                updater.unpack(bad, t)
+
+    def test_repo_names(self):
+        self.assertEqual(updater.parse_repo("https://github.com/me/house-fund.git"), "me/house-fund")
+        for bad in ("me", "https://evil.com/a/b", "a/b/c"):
+            with self.assertRaises(ValueError):
+                updater.parse_repo(bad)
+
+
+class Server(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        cls.app = web.App(cls.tmp.name)
+        web.Handler.app = cls.app
+        cls.srv = web.Server(("127.0.0.1", 0), web.Handler)
+        cls.app.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+        cls.app.store.db.close()
+        cls.tmp.cleanup()
+
+    def call(self, method, path, body=None, **headers):
+        r = urllib.request.Request(f"http://127.0.0.1:{self.app.port}{path}", method=method, headers=headers,
+                                   data=json.dumps(body).encode() if body is not None else None)
+        try:
+            with urllib.request.urlopen(r) as x:
+                return x.status, x.read(), x.headers
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, e.read(), e.headers
+
+    def test_accounts_round_trip(self):
+        code, body, _ = self.call("POST", "/api/holding", {"bank_id": "nationwide", "owner": "joint", "amount": "£250,000"})
+        self.assertEqual(code, 200)
+        i = json.loads(body)["id"]
+        st = json.loads(self.call("GET", "/api/state")[1])
+        self.assertEqual(round(st["assessment"]["cover"]["exposed"]), 10000)
+        self.assertEqual(self.call("DELETE", f"/api/holding/{i}")[0], 200)
+        self.assertEqual(self.call("POST", f"/api/holding/{i}", {"bank_id": "nationwide", "amount": 1})[0], 400)
+
+    def test_bad_input_is_refused(self):
+        for b in ({"bank_id": "nope", "amount": 1}, {"bank_id": "lloyds", "amount": -5}, {"bank_id": "lloyds", "amount": "nan"},
+                  {"bank_id": "lloyds", "amount": 1, "thb": True}):
+            self.assertEqual(self.call("POST", "/api/holding", b)[0], 400, b)
+        self.assertEqual(self.call("POST", "/api/event", {"title": "x", "date": "2026-02-31"})[0], 400)
+        self.assertEqual(self.call("GET", "/../store.py")[0], 404)
+
+    def test_other_websites_are_refused(self):
+        self.assertEqual(self.call("GET", "/api/state", Host="evil.example")[0], 403)
+        self.assertEqual(self.call("POST", "/api/todo", {"title": "x"}, Origin="https://evil.example")[0], 403)
+
+    def test_network_devices_need_the_pin(self):
+        with mock.patch.object(web.Handler, "is_local", lambda s: False):
+            self.assertEqual(self.call("GET", "/api/state")[0], 401)
+            self.assertEqual(self.call("GET", "/calendar.ics")[0], 401)
+            self.assertEqual(self.call("POST", "/api/login", {"pin": ""})[0], 403)
+            self.app.save_settings({"pin": "correct horse"}, True)
+            web.Handler.failures.clear()
+            code, _, head = self.call("POST", "/api/login", {"pin": "correct horse"})
+            self.assertEqual(code, 200)
+            cookie = head["Set-Cookie"].split(";")[0]
+            self.assertEqual(self.call("GET", "/api/state", Cookie=cookie)[0], 200)
+            self.assertEqual(self.call("POST", "/api/update/apply", {}, Cookie=cookie)[0], 400)
+            self.assertEqual(self.call("POST", "/api/settings", {"sharing": True}, Cookie=cookie)[0], 400)
+            codes = [self.call("POST", "/api/login", {"pin": "wrong"})[0] for _ in range(6)]
+            self.assertEqual(codes[-1], 429)
+        web.Handler.failures.clear()
+
+    def test_manual_figures_win_then_clear(self):
+        self.app.save_facts("saffron", {"ratings": {"Fitch": "A"}, "metrics": {"cet1": 20}})
+        self.assertEqual(self.app.banks()["saffron"]["ratings"]["ratings"], {"Fitch": "A"})
+        self.call("POST", "/api/bank/saffron/clear", {})
+        self.assertTrue(self.app.banks()["saffron"]["ratings"]["unrated"])
+
+    def test_rejected_figures_save_nothing(self):
+        d = {"name": "Test Fund", "type": "mmf", "ratings": {"Fitch": "AAAxyz"}}
+        self.assertRaises(web.Bad, self.app.add_bank, d)
+        i = self.app.add_bank({**d, "ratings": {"Fitch": "AAAmmf"}})  # the corrected form goes through
+        self.assertGreater(self.app.banks()[i]["result"]["score"], 9)
+        self.assertRaises(web.Bad, self.app.save_facts, i, {"ratings": {"Fitch": "B"}, "metrics": {"cet1": -1}})
+        self.assertEqual(self.app.banks()[i]["ratings"]["ratings"], {"Fitch": "AAAmmf"})
+
+    def test_tells_itself_from_other_local_programs(self):
+        self.assertTrue(web.already_running(self.app.port))
+        other = web.Server(("127.0.0.1", 0), web.BaseHTTPRequestHandler)  # answers, but is not Couple Hub
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        self.assertFalse(web.already_running(other.server_address[1]))
+        other.shutdown()
+        other.server_close()
+
+    def test_calendar_file(self):
+        self.call("POST", "/api/event", {"title": "Viewing, 2 High St", "date": "2027-01-10", "time": "14:30", "repeat": "weekly"})
+        body = self.call("GET", "/calendar.ics")[1].decode()
+        self.assertIn("DTSTART:20270110T143000", body)
+        self.assertIn("SUMMARY:Viewing\\, 2 High St", body)
+
+    def test_refresh_survives_failures(self):
+        with mock.patch.object(sources, "fetch", side_effect=OSError("offline")):
+            before = self.app.banks()["lloyds"]["result"]["score"]
+            self.app.refresh()
+        self.assertEqual(self.app.banks()["lloyds"]["result"]["score"], before)
+        self.assertTrue(any(not r["ok"] for r in self.app.store.get("refresh")["results"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
