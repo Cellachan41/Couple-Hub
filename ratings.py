@@ -8,7 +8,9 @@ from bisect import bisect_left, bisect_right
 
 YEARS = 3            # results are averaged over the latest three years held, so one unusual year matters less
 SMALL = 10           # results from fewer pupils than this are ignored
-GRADES = {"Outstanding": 9.5, "Good": 6.5, "Requires improvement": 3, "Inadequate": 1,
+# Outstanding was the top grade until Ofsted changed its system. London schools regraded since average about 8.5 on the new grades,
+# so it sits between Strong standard and Exceptional
+GRADES = {"Outstanding": 9, "Good": 6.5, "Requires improvement": 3, "Inadequate": 1,
           "Exceptional": 10, "Strong standard": 8.5, "Expected standard": 6.5, "Needs attention": 3, "Urgent improvement": 1}
 
 

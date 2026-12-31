@@ -419,7 +419,7 @@ function ratingTable(s, x) {
     : !r.parts.length ? h("p", { class: "soft small" }, "No official results are published for this school.")
       : h("table", { class: "small" }, h("tbody", {}, r.parts.map(p => h("tr", {}, h("td", {}, FACTORS[p.k], h("div", { class: "soft small" }, p.why)), h("td", { class: "soft num right" }, "Weight " + S.homes.weights[p.k]), h("td", { class: "right" }, p.mark != null ? chip(p.mark) : "–"))),
         mine != null && h("tr", {}, h("td", {}, h("b", {}, "With your own marks")), h("td", {}), h("td", { class: "right" }, chip(mine))))),
-    h("p", { class: "soft small" }, r.score == null && !s.special && r.parts.length ? "There is too little published for a fair rating. " : "", "Each mark is the school's place among London schools: 5.5 is the middle and 9 beats about nine in ten. Missing results are left out. Ofsted grades are marked on a fixed scale instead: Outstanding is 9.5 and Good is 6.5.")];
+    h("p", { class: "soft small" }, r.score == null && !s.special && r.parts.length ? "There is too little published for a fair rating. " : "", "Each mark is the school's place among London schools: 5.5 is the middle and 9 beats about nine in ten. Missing results are left out. Ofsted grades are marked on a fixed scale instead: Exceptional is 10, Outstanding 9, Strong standard 8.5, and Good or Expected standard 6.5.")];
 }
 function weightsPanel() {
   const w = { ...S.homes.weights }, save = () => act(() => api("POST", "settings", { weights: w }));
@@ -433,7 +433,7 @@ function weightsPanel() {
 const TOP_FOR = [["s", "Secondary"], ["p", "Primary"], ["x", "Sixth form"]];
 function topCard() {
   const f = H.top ||= { stage: "s", type: "", n: 20 }, set = (k, v) => { f[k] = v; if (k !== "n") f.n = 20; render(); };
-  const list = H.list.filter(s => !s.special && has(s, f.stage) && (!f.type || (f.type === "private") === isPrivate(s))).map(s => [s, rate(s)]).filter(x => x[1].raw != null).sort((a, b) => b[1].raw - a[1].raw || a[0].name.localeCompare(b[0].name));
+  const list = H.list.filter(s => !s.special && has(s, f.stage) && (f.stage !== "p" || s.parts?.some(p => p.k === "primary" && p.mark != null)) && (!f.type || (f.type === "private") === isPrivate(s))).map(s => [s, rate(s)]).filter(x => x[1].raw != null).sort((a, b) => b[1].raw - a[1].raw || a[0].name.localeCompare(b[0].name));
   let place = 0, last;
   H.topShown = list.slice(0, f.n).map(x => x[0]);
   setTimeout(fillFees);
