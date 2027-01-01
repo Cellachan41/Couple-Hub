@@ -2,7 +2,7 @@
 /* Couple Hub screens. No libraries: h() builds elements, render() redraws the current page. */
 
 let S = null;                         // latest state from the server
-const ui = { page: location.hash.slice(1) || "overview", chart: "bars", sort: "score", desc: true, find: "", type: "all", month: null, who: "all", bankTab: "ratings", rateKind: "all", rateTerm: "", rateAmount: "", rateBest: true, ratePromo: true, rateSafe: false, rateUK: false, rateMajor: false, rateSort: "rate", rateUp: false };
+const ui = { page: location.hash.slice(1) || "overview", chart: "bars", sort: "score", desc: true, find: "", type: "all", month: null, who: "all", bankTab: "ratings", rateKind: "all", rateTerm: "", rateAmount: "", rateBest: true, ratePromo: true, rateSafe: false, rateUK: false, rateMajor: false, rateFree: false, rateSort: "rate", rateUp: false };
 try { ui.chart = localStorage.chart || "bars"; } catch { /* private browsing */ }
 
 // ---- small helpers
