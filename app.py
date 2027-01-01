@@ -26,11 +26,12 @@ from datetime import date, datetime, timedelta
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import engine
 import fees
 import isc
+import missing
 import performance
 import ratings
 import savings
@@ -143,6 +144,9 @@ class App:
                 pick[kind] = l if newer else s
             out[b["id"]] = {**{k: v for k, v in b.items() if k not in ("seed", "pillar3")}, **pick,
                             "auto_report": bool(b.get("pillar3"))}
+            s, l = seed.get("metrics"), live.get("metrics")
+            if s and l and l["manual"] and (s.get("as_of") or "") > (l.get("as_of") or ""):
+                out[b["id"]]["newer"] = s["as_of"]      # yours stay until you say otherwise
         for b in out.values():
             if b.get("metrics_note") and b["metrics"]:
                 b["metrics"] = {**b["metrics"], "note": b["metrics_note"]}
@@ -682,8 +686,13 @@ class App:
         m = {k: number((d.get("metrics") or {}).get(k), 0, 100000, engine.METRIC_NAMES[k]) for k in METRICS}
         m = {k: v for k, v in m.items() if v is not None}
         if m:
-            facts["metrics"] = {**m, "as_of": day(d.get("as_of")) or today, "source": web(d.get("source"))}
+            facts["metrics"] = {**m, "as_of": day(d.get("as_of")) or today, "source": web(d.get("source")), **({"file": text(d.get("file"), 200)} if d.get("file") else {})}
         return facts
+
+    def handed(self, pages, file="", bank_id=None):
+        """Suggests figures from a report or words you handed over. Nothing is saved here."""
+        banks = [b for b in self.banks().values() if b["type"] in ("bank", "society")]
+        return missing.look(pages, banks, file, bank_id if any(b["id"] == bank_id for b in banks) else None)
 
     def read_report(self, bank_id, url):
         if bank_id not in self.banks():
@@ -829,7 +838,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_BODY or (n > 1_000_000 and urlsplit(self.path).path not in ("/api/update/upload", "/api/private-results", "/api/transfer")):
+        if n > MAX_BODY or (n > 1_000_000 and urlsplit(self.path).path not in ("/api/update/upload", "/api/private-results", "/api/transfer", "/api/missing-file")):
             self.close_connection = True
             raise Bad("That is too large")
         return self.rfile.read(n)
@@ -862,6 +871,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, self.update(lambda: raw))
             if path == "/api/private-results" and method == "POST":
                 return self.send(200, self.app.load_isc(raw, text(self.headers.get("X-File-Name"), 200)))
+            if path == "/api/missing-file" and method == "POST":
+                return self.send(200, self.app.handed(missing.pdf_pages(raw), text(unquote(self.headers.get("X-File-Name") or ""), 200)))
             if path == "/api/transfer":
                 if not self.is_local():
                     raise Bad("Do this on the computer that runs the app")
@@ -966,6 +977,8 @@ class Handler(BaseHTTPRequestHandler):
             if head == "refresh":
                 app.start_refresh()
                 return {"ok": True}
+            if head == "missing-words":
+                return app.handed([text(d.get("words"), 400_000)], "", d.get("bank_id"))
             if head == "bank" and not rest:
                 return {"id": app.add_bank(d)}
             if head == "bank" and rest[1:] == ["facts"]:
@@ -974,7 +987,7 @@ class Handler(BaseHTTPRequestHandler):
             if head == "bank" and rest[1:] == ["report"]:
                 return app.read_report(rest[0], d.get("url"))
             if head == "bank" and rest[1:] == ["clear"]:
-                for k in ("ratings", "metrics"):
+                for k in ("metrics",) if d.get("only") == "metrics" else ("ratings", "metrics"):
                     if app.store.facts().get(rest[0], {}).get(k, {}).get("manual"):
                         app.store.clear_fact(rest[0], k)
                 return {"ok": True}

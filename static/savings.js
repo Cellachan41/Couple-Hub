@@ -141,7 +141,7 @@ function gapsCard() {
   const groups = [["No rates: the app could not read the site", none.filter(b => BY_HAND.includes(b.id))], ["No rates: no personal savings accounts seen on the site", none.filter(b => !BY_HAND.includes(b.id))],
     ["No easy access rate", some.filter(b => !has(b.id, "easy"))], ["No fixed rate", some.filter(b => !has(b.id, "fixed"))],
     ["Minimum deposit not stated for some accounts", some.filter(b => rows.some(x => x.bank_id === b.id && x.least == null))]].filter(g => g[1].length);
-  return h("section", { class: "card stack" }, h("h2", {}, "Missing savings data"),
+  return h("section", { class: "card stack" }, h("div", { class: "row between" }, h("h2", {}, "Missing savings data"), h("button", { class: "btn", onclick: () => go("missing") }, "Missing info")),
     h("p", { class: "soft" }, `${none.length} of ${banks_.length} banks have no savings rate here. A missing type may mean the bank does not offer it, or that the app has not found it. Select a bank to add a rate by hand.`),
     h("details", { open: ui.gapsOpen, ontoggle: e => ui.gapsOpen = e.target.open }, h("summary", {}, "See what is missing"), groups.map(([t, list]) => h("div", { class: "gap" }, h("h3", {}, t, " ", h("span", { class: "tag" }, list.length)),
       h("div", { class: "pills" }, list.map(b => h("button", { class: "pill", onclick: () => rateDialog(null, b.id) }, raw(b.name.split(" (")[0]))))))));

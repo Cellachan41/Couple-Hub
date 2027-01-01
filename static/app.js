@@ -138,13 +138,13 @@ function formDialog(title, fields, save, { remove, wide, button = "Save" } = {})
 }
 
 // ---- frame
-const PAGES = [["overview", "Overview"], ["accounts", "Accounts"], ["banks", "Banks"], ["homes", "Homes & schools"], ["calendar", "Calendar"], ["todo", "To-do"], ["appearance", "Appearance"], ["settings", "Settings"]];
+const PAGES = [["overview", "Overview"], ["accounts", "Accounts"], ["banks", "Banks"], ["missing", "Missing info"], ["homes", "Homes & schools"], ["calendar", "Calendar"], ["todo", "To-do"], ["appearance", "Appearance"], ["settings", "Settings"]];
 function render() {
   if (!S) return;
   setTimeout(() => tipFor && !tipFor.isConnected && hideTip());
   if (!PAGES.some(p => p[0] === ui.page)) ui.page = "overview";
   const open = S.todos.filter(t => !t.done).length;
-  const page = { overview, accounts, banks, homes, calendar, todo, appearance, settings }[ui.page]();
+  const page = { overview, accounts, banks, missing, homes, calendar, todo, appearance, settings }[ui.page]();
   document.title = tr(PAGES.find(p => p[0] === ui.page)[1]) + " · Couple Hub";
   $("#app").replaceChildren(h("div", { class: "shell" },
     h("nav", { "aria-label": "Main" }, h("div", { class: "logo" }, h("img", { src: "icon.svg", alt: "" }), "Couple Hub"),
@@ -428,7 +428,7 @@ function banks() {
   const tabs = seg([["ratings", "Ratings"], ["savings", "Savings rates"]], ui.bankTab, v => { ui.bankTab = v; render(); }, "Banks page");
   if (ui.bankTab === "savings") return savingsPage(tabs);
   draw();
-  return [h("div", { class: "head" }, h("div", { class: "row" }, h("h1", {}, "Banks"), tabs), h("div", { class: "row" }, h("button", { class: "btn", disabled: !!S.progress, onclick: refreshNow }, S.progress ? `Refreshing ${S.progress.done}/${S.progress.total}` : "Refresh data"),
+  return [h("div", { class: "head" }, h("div", { class: "row" }, h("h1", {}, "Banks"), tabs), h("div", { class: "row" }, h("button", { class: "btn", onclick: () => go("missing") }, "Missing info"), h("button", { class: "btn", disabled: !!S.progress, onclick: refreshNow }, S.progress ? `Refreshing ${S.progress.done}/${S.progress.total}` : "Refresh data"),
     h("button", { class: "btn main", onclick: addBankDialog }, "Add another"))),
   h("div", { class: "stack" }, h("section", { class: "card stack" }, h("div", { class: "row between" },
     seg([["all", "All"], ["mine", "Yours"], ["scored", "Rated"], ["bank", "Banks"], ["society", "Societies"]], ui.type, v => { ui.type = v; render(); }, "Filter"),
@@ -476,7 +476,7 @@ function bankDialog(id) {
     m.note && h("p", { class: "soft small" }, m.note), age > 455 && h("p", { class: "note" }, "These figures are more than 15 months old."),
     k && h("p", {}, `${b.parent || b.name} share price: ${k.price.toLocaleString("en-GB")} ${k.currency}, `, `${k.change_1y > 0 ? "up" : "down"} ${Math.abs(k.change_1y)}% over a year. `, h("span", { class: "soft" }, "Not part of the score.")),
     h("div", {}, h("h3", {}, "Sources"), h("ul", { style: { margin: "6px 0 0", "padding-left": "20px" } },
-      b.metrics && h("li", {}, link(m.source, ({ annual: "Annual report", announcement: "Results announcement" })[m.report] || "Pillar 3 report"), h("span", { class: "soft" }, ` ${m.as_of ? "dated " + nice(m.as_of) : ""}${m.page ? ", page " + m.page : ""}`)),
+      b.metrics && h("li", {}, link(m.source, ({ annual: "Annual report", announcement: "Results announcement" })[m.report] || (m.file ? "Your copy of the report" : "Pillar 3 report")), h("span", { class: "soft" }, ` ${m.as_of ? "dated " + nice(m.as_of) : ""}${m.page ? ", page " + m.page : ""}`)),
       rt && h("li", {}, link(rt.source, "Credit ratings"), h("span", { class: "soft" }, " " + (Object.entries(rt.ratings).map(([a, g]) => `${a} ${g}${rt.outlooks?.[a] ? " (" + rt.outlooks[a].toLowerCase() + ")" : ""}`).join(", ") || "none held"))),
       b.ticker && h("li", {}, link(`https://uk.finance.yahoo.com/quote/${b.ticker}`, "Yahoo Finance"), " · ", link(`https://markets.ft.com/data/search?query=${encodeURIComponent(b.parent || b.name)}`, "FT Markets")),
       h("li", {}, link(`https://register.fca.org.uk/s/search?q=${b.frn || q}&type=Companies`, "FCA register"), " · ", link("https://www.fscs.org.uk/check-your-money-is-protected/", "FSCS protection checker")))),

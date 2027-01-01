@@ -247,7 +247,7 @@ details summary { cursor: pointer; font-weight: var(--mid); }
 @media (max-width: 860px) {
   .shell { display: block; }
   nav { position: fixed; z-index: 10; inset: auto 0 0 0; height: auto; flex-direction: row; justify-content: space-between; background: var(--card); border: 0; border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); gap: 0; }
-  nav .to-appearance, .not-phone { display: none; } .mapgrid { grid-template-columns: minmax(0, 1fr); } .mapbox { height: 380px; }
+  nav .to-appearance, nav .to-missing, .not-phone { display: none; } .mapgrid { grid-template-columns: minmax(0, 1fr); } .mapbox { height: 380px; }
   .compare th, .compare td { min-width: 140px; } .compare tr > :first-child { min-width: 92px; max-width: 100px; } .only-phone { display: inline-block !important; }
   nav .logo, nav .foot, nav .count { display: none; }
   nav button { padding: 9px 4px; font-size: 12.5px; white-space: nowrap; } [data-font=clear] nav button { font-size: 10.5px; }
@@ -335,3 +335,9 @@ nav .langs { margin-bottom: 10px; } .langs button { white-space: nowrap; }
   .products { padding: 0 14px 12px 20px; } .products ul { padding-left: 12px; } .products ul li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; } .products .aer { text-align: right; } .products .least .label { display: inline; margin-right: 6px; }
   .offer-head { display: flex; justify-content: flex-end; gap: 20px; } .offer-head span { display: none; }
 }
+
+/* Missing info */
+.drop { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 2px dashed var(--edge); border-radius: 12px; } .drop.over { border-color: var(--link); background: var(--hover); }
+.ratios { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } .ratio { min-width: 0; } .ratio input { max-width: 130px; } .ratio .from { margin-top: 6px; overflow-wrap: anywhere; }
+.found td { vertical-align: top; } .found .pc { min-width: 90px; } .found td:nth-child(2) { min-width: 150px; } .found td:last-child { min-width: 180px; } .gaps details + details { border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 640px) { .ratios { grid-template-columns: minmax(0, 1fr); } }

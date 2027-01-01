@@ -21,6 +21,7 @@ import app as web  # noqa: E402
 import engine  # noqa: E402
 import fees  # noqa: E402
 import isc  # noqa: E402
+import missing
 import shortcut  # noqa: E402
 import performance  # noqa: E402
 import pillar3  # noqa: E402
@@ -41,6 +42,28 @@ def hold(i, bank, owner, amount, **k):
 
 def run(holdings, on=ON, scores=None, mergers=MERGE):
     return engine.assess(holdings, BANKS, scores or {"x": 8, "y": 7, "z": 6, "gov": 9.2, "fund": 9}, mergers, on)
+
+
+class HandedOver(unittest.TestCase):
+    BANKS = [{"id": "shawbrook", "name": "Shawbrook Bank", "legal": "Shawbrook Bank Limited", "type": "bank"}, {"id": "leeds", "name": "Leeds Building Society", "legal": "Leeds Building Society", "type": "society"}]
+
+    def test_ratios_come_with_the_line_they_were_read_from(self):
+        pages = ["Shawbrook Group plc Annual Report for the year ended 31 December 2025. Our office in Leeds.",
+                 "The CET1 ratio was 13.1% (2024: 12.9%). The leverage ratio is above the minimum of 3.25%, at 8.4%.",
+                 "The Liquidity Coverage Ratio was above the regulatory minimum of 100% at 310.7% (2024: 274.0%)."]
+        got = missing.look(pages, self.BANKS)
+        self.assertEqual((got["bank_id"], got["as_of"]), ("shawbrook", "2025-12-31"))
+        self.assertEqual({k: v[0]["value"] for k, v in got["ratios"].items()}, {"cet1": 13.1, "leverage": 8.4, "lcr": 310.7})
+        self.assertEqual(got["ratios"]["leverage"][0]["page"], 2)
+        self.assertIn("at 8.4%", got["ratios"]["leverage"][0]["line"])
+
+    def test_an_unknown_bank_is_left_for_you_to_choose(self):
+        self.assertIsNone(missing.look(["Some other company. CET1 ratio 15.2%, leverage ratio 6.1%"], self.BANKS)["bank_id"])
+
+    def test_rates_in_pasted_words(self):
+        words = "Savings\n1 Year Fixed Bond\n4.55% AER\n2 Year Fixed Bond\nGross 4.40%\n4.48%\n95 Day Notice Account\n4.10% AER\nEasy Access\n3.60%\nBase rate 3.75%\nPersonal loan 6.9% APR"
+        got = {(r["kind"], r["months"], r["days"]): r["rate"] for r in missing.find_rates(words)}
+        self.assertEqual(got, {("fixed", 12, None): 4.55, ("fixed", 24, None): 4.48, ("notice", None, 95): 4.1, ("easy", None, None): 3.6})
 
 
 class NewestReport(unittest.TestCase):
