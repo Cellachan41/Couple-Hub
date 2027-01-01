@@ -59,7 +59,7 @@ def interpolate(points, x):
 def band(score):
     if score is None:
         return "Not enough data"
-    return ("Very strong" if score >= 8.5 else "Strong" if score >= 7 else "Sound" if score >= 5.5
+    return ("Very strong" if score >= 8 else "Strong" if score >= 7 else "Sound" if score >= 5.5
             else "Weaker" if score >= 4 else "Weak")
 
 

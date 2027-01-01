@@ -300,6 +300,7 @@ nav .langs { margin-bottom: 10px; } .langs button { white-space: nowrap; }
 #tip.facts-tip { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 24px rgb(0 0 0 / .25); padding: 12px 14px; max-width: min(400px, calc(100vw - 16px)); white-space: normal; }
 #tip.facts-tip td { padding: 5px 0; vertical-align: top; } #tip.facts-tip td:first-child { padding-right: 14px; white-space: nowrap; }
 /* Savings rates */
+.gap { margin-top: 16px; } .gap h3 { margin: 0; font-size: 15px; } button.pill { font: inherit; font-size: 13px; color: var(--ink); cursor: pointer; padding: 3px 11px; } button.pill:hover { border-color: var(--edge); }
 :root { --deal: #0b7a4b; --go: #177a4d; } :is([data-look=dark], [data-look=pine], [data-look=plum]) { --deal: #63e6b4; }
 .market { padding: 0; overflow: hidden; container-type: inline-size; } .market > p { padding: 0 20px; margin: 14px 0; }
 .kinds { display: flex; flex-wrap: wrap; gap: 4px; padding: 14px 20px; border-bottom: 1px solid var(--line); }

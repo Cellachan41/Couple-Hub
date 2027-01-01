@@ -107,35 +107,47 @@ function savingsPage(tabs) {
     h("section", { class: "card market" }, h("div", { class: "kinds", role: "group", "aria-label": "Type of account" }, TABS.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(ui.rateKind === v), onclick: () => { ui.rateKind = v; render(); } }, ui.rateKind === v && raw("✓ "), t))),
       h("div", { class: "options" }, h("label", { class: "saving" }, "Saving", moneyBox({ value: ui.rateAmount, placeholder: "10,000", oninput: e => { ui.rateAmount = e.target.value; draw(); } })),
         ui.rateKind === "fixed" && select([["", "Any length"], ...terms.map(m => [String(m), termOf({ kind: "fixed", months: m })])], ui.rateTerm, { class: "fit", "aria-label": "Length", onchange: e => { ui.rateTerm = e.target.value; draw(); } }),
-        !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8.5 or more out of 10. Banks without a score are left out."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "Best from each bank")]),
+        !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8 or more out of 10. Banks without a score are left out."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "Best from each bank")]),
       count, head, box,
       h("p", { class: "soft small" }, "This covers the banks listed in this app, not the whole market. Cash ISAs, gilts and money market funds are not included. Check the rate and conditions with the bank before you open an account. For deals elsewhere, see ",
         link("https://moneyfactscompare.co.uk/savings-accounts/", raw("Moneyfacts")), " · ", link("https://www.moneysavingexpert.com/savings/savings-accounts-best-interest/", raw("MoneySavingExpert")))),
-    sitesCard())];
+    sitesCard(), gapsCard())];
 }
 
 function sitesCard() {
   const sites = [...S.savings.sites].sort((a, b) => bank(a.bank_id).name.localeCompare(bank(b.bank_id).name)), on = sites.filter(x => x.on).length;
   const say = x => x.error ? h("span", { class: "tag warn wrap" }, x.error) : x.missed?.length ? h("span", { class: "tag warn wrap" }, `Not found: ${x.missed.length}. Check by hand`) : x.at ? `Read on ${nice(x.at)}` : x.on ? "Reading…" : "";
-  const hand = BY_HAND.filter(id => S.banks[id]).map(id => bank(id).name);
   return h("section", { class: "card stack" }, h("h2", {}, "Automatic updates"),
     h("p", { class: "soft" }, "Rates start as they were on 1 January 2027. To keep a bank's rates up to date, open its site, check that its terms allow automated reading, then switch it on. The app also follows the site's own rules for automated visits, unless you tick that the company has agreed. If it is turned away, type the rate in by hand."),
     h("details", { open: ui.sitesOpen, ontoggle: e => ui.sitesOpen = e.target.open }, h("summary", {}, `${on} of ${sites.length} banks switched on`), h("div", { class: "scroll", style: { "margin-top": "12px" } }, h("table", {}, h("tbody", {}, sites.map(x => h("tr", {},
       h("td", {}, h("label", { class: "check" }, h("input", { type: "checkbox", checked: !!x.on, onchange: e => act(() => api("POST", "rate-site", { bank_id: x.bank_id, on: e.target.checked }), e.target.checked ? "Switched on. New rates appear here shortly." : "Switched off") }), bank(x.bank_id).name)),
       h("td", { class: "small" }, link(x.url, "Rates page"), " · ", link(new URL("/", x.url).href, "Website"), " · ", link(new URL("/robots.txt", x.url).href, "Rules for automated visits"),
         x.on && h("label", { class: "check", "data-tip": "Tick only if the company has told you the app may read its rates. Its general rules for automated visits are then not applied." }, h("input", { type: "checkbox", checked: !!x.agreed, onchange: e => act(() => api("POST", "rate-site", { bank_id: x.bank_id, on: true, agreed: e.target.checked }), "Saved") }), "This company has agreed")),
-      h("td", { class: "small soft" }, say(x)))))))),
-    hand.length > 0 && h("p", { class: "soft small" }, "The app could not read these, so add their rates by hand: ", raw(hand.join(", ")), ". The smaller societies are not set up yet and can be added the same way."));
+      h("td", { class: "small soft" }, say(x)))))))));
 }
 
-function rateDialog(x) {
+// What the app does not hold, worked out from the rates it has. Each name opens the form to add a rate.
+function gapsCard() {
+  const rows = S.savings.rows.filter(x => x.rate != null && !x.maker), has = (id, k) => rows.some(x => x.bank_id === id && x.kind === k);
+  const banks_ = Object.values(S.banks).filter(b => ["bank", "society"].includes(b.type)).sort((a, b) => a.name.localeCompare(b.name));
+  const none = banks_.filter(b => !rows.some(x => x.bank_id === b.id)), some = banks_.filter(b => !none.includes(b));
+  const groups = [["No rates: the app could not read the site", none.filter(b => BY_HAND.includes(b.id))], ["No rates: not set up yet", none.filter(b => !BY_HAND.includes(b.id))],
+    ["No easy access rate", some.filter(b => !has(b.id, "easy"))], ["No fixed rate", some.filter(b => !has(b.id, "fixed"))],
+    ["Minimum deposit not stated for some accounts", some.filter(b => rows.some(x => x.bank_id === b.id && x.least == null))]].filter(g => g[1].length);
+  return h("section", { class: "card stack" }, h("h2", {}, "Missing savings data"),
+    h("p", { class: "soft" }, `${none.length} of ${banks_.length} banks have no savings rate here. A missing type may mean the bank does not offer it, or that the app has not found it. Select a bank to add a rate by hand.`),
+    h("details", { open: ui.gapsOpen, ontoggle: e => ui.gapsOpen = e.target.open }, h("summary", {}, "See what is missing"), groups.map(([t, list]) => h("div", { class: "gap" }, h("h3", {}, t, " ", h("span", { class: "tag" }, list.length)),
+      h("div", { class: "pills" }, list.map(b => h("button", { class: "pill", onclick: () => rateDialog(null, b.id) }, raw(b.name.split(" (")[0]))))))));
+}
+
+function rateDialog(x, bankId) {
   const remove = x?.item && (async () => { if (await act(() => api("DELETE", `rate/${x.item}`), x.own ? "Deleted" : "Back to the bank's own rate")) closeDialog(); });
   const rate = field("Rate (AER %)", h("input", { name: "rate", inputmode: "decimal", required: true, value: x?.rate ?? "", autocomplete: "off" }));
   if (x && !x.own) return formDialog(`${x.maker || bank(x.bank_id).name}: ${x.name}`, [h("p", { class: "soft" }, x.kind === "bill" ? "Sold at weekly auctions through banks and brokers. Enter the latest yearly yield." : "Your rate is used until you delete it.", " ", link(x.url, "Open the page")), rate], d => api("POST", "rate", { ...d, key: x.key }), { remove });
   const kind = select(KINDS.slice(1), x?.kind || "easy", { name: "kind" }), months = field("Months fixed", h("input", { name: "months", inputmode: "numeric", value: x?.months || "" }));
   const sync = () => months.hidden = kind.value !== "fixed"; kind.onchange = sync; sync();
   const choices = Object.values(S.banks).filter(b => ["bank", "society", "treasury"].includes(b.type)).sort((a, b) => a.name.localeCompare(b.name)).map(b => [b.id, b.name]);
-  formDialog(x ? "Change rate" : "Add a rate", [h("div", { class: "grid2" }, field("Bank", select(choices, x?.bank_id, { name: "bank_id" })), field("Account name", h("input", { name: "name", required: true, maxlength: 80, value: x?.name || "" })), field("Type", kind), rate, months,
+  formDialog(x ? "Change rate" : "Add a rate", [h("div", { class: "grid2" }, field("Bank", select(choices, x?.bank_id || bankId, { name: "bank_id" })), field("Account name", h("input", { name: "name", required: true, maxlength: 80, value: x?.name || "" })), field("Type", kind), rate, months,
     field("Minimum", moneyBox({ name: "least", value: x?.least ?? "" })), field("Maximum", moneyBox({ name: "most", value: x?.most ?? "" }))), field("Conditions", h("input", { name: "note", maxlength: 200, value: x?.note || "", placeholder: "e.g. New customers only" })), field("Link", h("input", { type: "url", name: "url", value: x?.url || "", placeholder: "https://" }))],
     d => api("POST", "rate" + (x ? "/" + x.item : ""), d), { remove });
 }
