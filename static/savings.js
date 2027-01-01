@@ -12,7 +12,6 @@ const termOf = x => x.kind === "bill" ? "Up to 6 months" : x.kind === "fixed" ? 
 const limits = x => x.least && x.most ? `${short(x.least)} to ${short(x.most)}` : x.least ? `From ${short(x.least)}` : x.most ? `Up to ${short(x.most)}` : "";
 const pct = n => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
 
-const isProfit = x => x.pays === "profit";
 const nameOf = x => x.maker || bank(x.bank_id).name.split(" (")[0];
 
 // A round badge with the bank's initials. No logos: they belong to the banks.
@@ -27,16 +26,34 @@ function coverOf(x) {
   return r ? ["a", "b"].map(o => h("div", { class: "num" }, raw(person(o)), " ", h("b", {}, gbp(r[o])))) : "–";
 }
 
-function offer(x) {
+function offer(x, toggle) {
   const amount = amountOf(ui.rateAmount), b = bank(x.bank_id), room = S.savings.room[x.bank_id];
-  return h("li", { class: "offer" }, badge(x),
-    h("div", { class: "who" }, h("b", {}, raw(nameOf(x))), h("div", { class: "pills" }, x.kind !== "bill" && chip(b.result.score, b.result.score == null ? "Not enough data to score fairly" : `Safety rating: ${b.result.band}`),
+  const more = x.rate == null || !toggle ? 0 : othersAt(x).length, open = ui.openRate === x.key;
+  return h("li", { class: "offer" + (more ? " more" : "") + (more && open ? " open" : ""), onclick: e => more && !e.target.closest("a, button") && toggle(x) }, badge(x),
+    h("div", { class: "who" }, more ? h("button", { class: "opener", "data-key": x.key, "aria-expanded": String(open), "data-tip": open ? "Hide its accounts" : "See all its accounts", onclick: () => toggle(x) }, h("b", {}, raw(nameOf(x))), h("span", { class: "chevron", "aria-hidden": "true" }, raw("›"))) : h("b", {}, raw(nameOf(x))), h("div", { class: "pills" }, x.kind !== "bill" && chip(b.result.score, b.result.score == null ? "Not enough data to score fairly" : `Safety rating: ${b.result.band}`),
       x.who && h("span", { class: "pill" }, x.who), amount > 0 && room && amount > Math.max(room.a, room.b) && h("span", { class: "pill warn", "data-tip": "This amount is more than either of you has left under the FSCS limit at this bank. A joint account counts as half each." }, amount / 2 <= Math.min(room.a, room.b) ? "FSCS covered only if joint" : "Over your FSCS cover"))),
     h("div", { class: "what" }, h("div", {}, x.own ? raw(x.name) : x.name), h("div", { class: "pills" }, h("span", { class: "tag wrap " + PAYS[x.pays][1], "data-tip": PAYS[x.pays][2] }, PAYS[x.pays][0]), x.kind !== "fixed" && h("span", { class: "soft small" }, termOf(x)))),
-    h("div", { class: "aer" }, x.rate == null ? h("span", { class: "soft small" }, "No rate yet") : [h("b", { class: "num" }, pct(x.rate)), x.promo && h("span", { class: "bolt", role: "img", "aria-label": "Promo rate", "data-tip": x.note }, raw("⚡"))],
+    h("div", { class: "aer", card: x.rate == null ? null : () => rateCard(x) }, x.rate == null ? h("span", { class: "soft small" }, "No rate yet") : [h("b", { class: "num" }, pct(x.rate)), x.promo && h("span", { class: "bolt", role: "img", "aria-label": "Promo rate" }, raw("⚡"))],
       h("div", { class: "soft small" }, amount > 0 && x.rate != null && x.pays !== "prize" ? `about ${gbp(amount * x.rate / 100)} a year` : { prize: "Prize rate", fixed: "Fixed", variable: "Variable", profit: "Expected", bill: "Fixed" }[x.pays])),
     h("div", { class: "least" }, h("span", { class: "label soft small" }, "Minimum"), h("span", { class: "num" }, x.least != null ? gbp(x.least) : h("span", { class: "soft small", "data-tip": "The bank's rates page does not say. Check before you apply." }, "Not stated"))),
     h("div", { class: "acts" }, h("button", { class: "btn go", "aria-label": `Details: ${nameOf(x)}, ${x.name}`, onclick: () => x.rate == null ? rateDialog(x) : offerDialog(x) }, x.rate == null ? "Add rate" : "Details"), http(x.url) && h("a", { class: "btn", href: x.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `Visit ${nameOf(x)}` }, "Visit ↗")));
+}
+
+// Who can have an account and what it asks of you, as far as the bank's rates page says.
+const rulesOf = x => [x.who || "No restriction on who can apply was noted", x.least || x.most ? `Balance: ${limits(x)}` : "Minimum balance not stated",
+  x.kind === "fixed" ? `Locked in for ${termOf(x)}` : x.kind === "notice" && x.days ? `Give ${x.days} days' notice to withdraw` : null, x.note && (x.own ? raw(x.note) : x.note)].filter(Boolean);
+const othersAt = x => x.maker ? [] : S.savings.rows.filter(y => y.bank_id === x.bank_id && !y.maker && y.key !== x.key && y.rate != null).sort((p, q) => q.rate - p.rate);
+
+const rateCard = x => h("div", { class: "stack tight" }, h("div", {}, h("b", {}, raw(nameOf(x))), h("div", { class: "soft" }, x.own ? raw(x.name) : x.name)),      // what appears when the mouse rests on a rate
+  h("div", {}, h("b", { class: "small" }, "To qualify"), h("ul", { class: "rules" }, rulesOf(x).map(r => h("li", {}, r)))));
+
+// Everything a bank offers, indented under its row: the account in the row first, then the rest.
+function products(x) {
+  const one = (y, main) => h("li", {}, h("div", { class: "what" }, h(main ? "b" : "span", {}, y.own ? raw(y.name) : y.name), h("div", { class: "pills" }, main && h("span", { class: "pill" }, "Main product"), h("span", { class: "tag wrap " + PAYS[y.pays][1], "data-tip": PAYS[y.pays][2] }, PAYS[y.pays][0]), y.who && h("span", { class: "pill" }, y.who))),
+    h("div", { class: "aer", card: () => rateCard(y) }, h("b", { class: "num" }, pct(y.rate)), y.promo && h("span", { class: "bolt", role: "img", "aria-label": "Promo rate" }, raw("⚡"))),
+    h("div", { class: "least small" }, h("span", { class: "label soft" }, "Minimum"), y.least != null ? gbp(y.least) : h("span", { class: "soft" }, "Not stated")),
+    h("button", { class: "btn", "aria-label": `Details: ${nameOf(y)}, ${y.name}`, onclick: () => offerDialog(y) }, "Details"));
+  return h("li", { class: "products" }, h("ul", { "aria-label": `Accounts at ${nameOf(x)}` }, one(x, true), othersAt(x).map(y => one(y))));
 }
 
 function offerDialog(x) {
@@ -60,10 +77,11 @@ function savingsPage(tabs) {
   const all = S.savings.rows, box = h("ul", { class: "offers" }), count = h("p", { class: "soft small" }), head = h("div", { class: "offer-head soft small" }), gov = ui.rateKind === "nsandi";
   const terms = [...new Set(all.filter(x => x.kind === "fixed" && x.months).map(x => x.months))].sort((a, b) => a - b);
   const sorter = (k, t) => h("button", { class: k, "aria-label": `Sort by ${t}`, onclick: () => { ui.rateUp = ui.rateSort === k ? !ui.rateUp : k === "least"; ui.rateSort = k; draw(); } }, t, " ", raw(ui.rateSort === k ? ui.rateUp ? "↑" : "↓" : "↕"));
+  const toggleBank = x => { ui.openRate = ui.openRate === x.key ? null : x.key; draw(); hideTip(); [...box.querySelectorAll(".opener")].find(b => b.dataset.key === x.key)?.focus({ preventScroll: true }); };
   const draw = () => {
-    const amount = amountOf(ui.rateAmount), seen = new Set(), up = ui.rateUp ? 1 : -1, get = x => ui.rateSort === "least" ? x.least : x.rate;
+    const amount = amountOf(ui.rateAmount), seen = new Set(), up = ui.rateUp ? 1 : -1, get = x => ui.rateSort === "least" ? x.least : ui.rateSort === "safety" ? x.maker ? null : bank(x.bank_id).result.score : x.rate;
     const list = all.filter(x => gov ? x.bank_id === "nsandi" && !x.maker : x.pays !== "prize" && (ui.rateKind === "all" || x.kind === ui.rateKind || ui.rateKind === "fixed" && x.kind === "bill")
-      && (ui.rateKind !== "fixed" || !ui.rateTerm || x.months === +ui.rateTerm) && (ui.ratePromo || !x.promo) && (ui.rateIslamic || !isProfit(x)))
+      && (ui.rateKind !== "fixed" || !ui.rateTerm || x.months === +ui.rateTerm) && (ui.ratePromo || !x.promo) && (!ui.rateSafe || bank(x.bank_id).result.band === "Very strong"))
       .filter(x => !amount || (x.least || 0) <= amount && (x.most || Infinity) >= amount)
       .sort((p, q) => (q.rate ?? -1) - (p.rate ?? -1) || (bank(q.bank_id).result.score ?? 0) - (bank(p.bank_id).result.score ?? 0))
       .filter(x => { const id = x.maker || x.bank_id; if (gov || !ui.rateBest) return true; if (seen.has(id)) return false; seen.add(id); return true; })
@@ -71,15 +89,16 @@ function savingsPage(tabs) {
     const rows = [], mine = gov || ui.rateSort !== "rate" ? [] : S.holdings.filter(x => x.rate > 0 && S.banks[x.bank_id] && (ui.rateKind === "all" || x.access === ui.rateKind)).sort((p, q) => (p.rate - q.rate) * up);
     for (const x of list) {
       while (mine.length && (x.rate == null || (x.rate - mine[0].rate) * up >= 0)) rows.push(ownRow(mine.shift(), list));
-      rows.push(offer(x));
+      rows.push(offer(x, !gov && toggleBank));
+      if (!gov && ui.openRate === x.key && othersAt(x).length) rows.push(products(x));
     }
     if (list.length) rows.push(...mine.map(x => ownRow(x, list)));
     if (!gov && !S.holdings.some(x => x.rate > 0) && list.length) rows.splice(3, 0, h("li", { class: "offer-mine" }, h("button", { onclick: () => go("accounts") }, h("b", {}, "+ Add your account"), h("span", { class: "soft" }, "Enter its interest rate to see where it ranks"))));
-    head.replaceChildren(h("span", { class: "wide" }, tr("Provider")), h("span", { class: "what" }, tr("Product")), sorter("rate", "AER"), sorter("least", "Minimum"));
+    head.replaceChildren(h("div", { class: "wide" }, h("span", {}, "Provider"), sorter("safety", "Safety rating")), h("span", { class: "what" }, tr("Product")), sorter("rate", "AER"), sorter("least", "Minimum"));
     count.textContent = tr(gov ? "All are 100% backed by the Treasury. Only Premium Bonds are a lottery: the others always pay interest." : ui.rateBest ? `Showing the highest rate from each of ${list.length} providers.` : `Showing ${list.length} accounts.`);
     box.replaceChildren(...(list.length ? rows : [h("li", { class: "soft" }, "No accounts match.")]));
   };
-  const toggle = (k, t) => h("label", { class: "toggle" }, t, h("input", { type: "checkbox", role: "switch", checked: ui[k], onchange: e => { ui[k] = e.target.checked; draw(); } }));
+  const toggle = (k, t, tip) => h("label", { class: "toggle", "data-tip": tip }, t, h("input", { type: "checkbox", role: "switch", checked: ui[k], onchange: e => { ui[k] = e.target.checked; draw(); } }));
   draw();
   return [h("div", { class: "head" }, h("div", { class: "row" }, h("h1", {}, "Banks"), tabs), h("div", { class: "row" },
     h("button", { class: "btn", disabled: !S.savings.sites.some(x => x.on), "data-tip": "Reads the banks you have switched on below", onclick: async e => { e.target.disabled = true; toast("Reading the banks' sites. This can take a minute."); await act(() => api("POST", "rates"), "Rates checked"); } }, "Check rates"),
@@ -88,7 +107,7 @@ function savingsPage(tabs) {
     h("section", { class: "card market" }, h("div", { class: "kinds", role: "group", "aria-label": "Type of account" }, TABS.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(ui.rateKind === v), onclick: () => { ui.rateKind = v; render(); } }, ui.rateKind === v && raw("✓ "), t))),
       h("div", { class: "options" }, h("label", { class: "saving" }, "Saving", moneyBox({ value: ui.rateAmount, placeholder: "10,000", oninput: e => { ui.rateAmount = e.target.value; draw(); } })),
         ui.rateKind === "fixed" && select([["", "Any length"], ...terms.map(m => [String(m), termOf({ kind: "fixed", months: m })])], ui.rateTerm, { class: "fit", "aria-label": "Length", onchange: e => { ui.rateTerm = e.target.value; draw(); } }),
-        !gov && [toggle("ratePromo", "Promo rates"), toggle("rateIslamic", "Islamic banks"), toggle("rateBest", "Best from each bank")]),
+        !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8.5 or more out of 10. Banks without a score are left out."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "Best from each bank")]),
       count, head, box,
       h("p", { class: "soft small" }, "This covers the banks listed in this app, not the whole market. Cash ISAs, gilts and money market funds are not included. Check the rate and conditions with the bank before you open an account. For deals elsewhere, see ",
         link("https://moneyfactscompare.co.uk/savings-accounts/", raw("Moneyfacts")), " · ", link("https://www.moneysavingexpert.com/savings/savings-accounts-best-interest/", raw("MoneySavingExpert")))),

@@ -314,16 +314,23 @@ nav .langs { margin-bottom: 10px; } .langs button { white-space: nowrap; }
 .offers { list-style: none; margin: 0; padding: 0; }
 .offer, .offer-head { display: grid; grid-template-columns: 40px minmax(130px, 1.3fr) minmax(130px, 1.3fr) 120px 84px 170px; gap: 14px; align-items: center; padding: 15px 20px; }
 .offer { border-top: 1px solid var(--line); } .offer:hover { background: var(--hover); } .offers > .soft { padding: 20px; }
-.offer-head { padding-block: 4px 10px; } .offer-head .wide { grid-column: 1 / 3; } .offer-head button { all: unset; cursor: pointer; }
+.offer-head { padding-block: 4px 10px; } .offer-head .wide { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 2px 18px; } .offer-head button { all: unset; cursor: pointer; }
 .initials { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; font-size: 14px; background: color-mix(in srgb, var(--tint) 30%, var(--card)); }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 5px; } .pills .tag { margin: 0; } .pills .score { font-size: 12px; padding: 1px 8px; min-width: 0; white-space: nowrap; }
 .pill { font-size: 12px; font-weight: var(--mid); padding: 1px 9px; border-radius: 11px; background: var(--hover); border: 1px solid var(--line); } .pill.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: transparent; }
 .aer b { color: var(--deal); font-size: 23px; font-weight: 700; line-height: 1.2; } .aer.big b { font-size: 34px; } .bolt { font-size: 13px; margin-left: 3px; } .least .label { display: none; }
 .acts { display: flex; gap: 8px; justify-content: flex-end; } .acts .btn { white-space: nowrap; } .btn.go, .btn.go:hover { background: var(--go); color: #fff; border-color: var(--go); } .btn.go:hover { opacity: .9; }
 .offer-mine button { all: unset; box-sizing: border-box; cursor: pointer; width: calc(100% - 16px); margin: 4px 8px; padding: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; border: 2px dashed var(--go); border-radius: 8px; background: color-mix(in srgb, var(--go) 12%, var(--card)); } .offer-mine b { color: var(--deal); }
+.aer[data-tip] { cursor: help; } .rules { margin: 4px 0 0; padding-left: 18px; }
+.offer.more { cursor: pointer; } .opener { all: unset; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; } .opener:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; border-radius: 4px; }
+.chevron { color: var(--soft); font-size: 20px; line-height: 1; transition: rotate .15s; } .open .chevron { rotate: 90deg; }
+.products { padding: 0 20px 14px 54px; background: color-mix(in srgb, var(--go) 6%, var(--card)); } .offer.open { background: color-mix(in srgb, var(--go) 6%, var(--card)); }
+.products ul { list-style: none; margin: 0; padding: 0 0 0 20px; border-left: 2px solid var(--go); }
+.products ul li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 84px 170px; gap: 14px; align-items: center; padding: 10px 0; } .products ul li + li { border-top: 1px solid var(--line); } .products .aer b { font-size: 18px; } .products .btn { justify-self: start; }
 .offer-facts th { text-align: left; width: 34%; vertical-align: top; }
 @container (max-width: 800px) {
   .offer { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px 14px; } .offer > .initials { grid-row: 1; } .offer .aer { text-align: right; grid-area: 1 / 3; } .offer .what { grid-area: 2 / 2 / 3 / 4; }
   .offer .least { grid-area: 3 / 2; } .offer .least .label { display: inline; margin-right: 6px; } .offer .acts { grid-area: 4 / 2 / 5 / 4; justify-content: flex-start; }
+  .products { padding: 0 14px 12px 20px; } .products ul { padding-left: 12px; } .products ul li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; } .products .aer { text-align: right; } .products .least .label { display: inline; margin-right: 6px; }
   .offer-head { display: flex; justify-content: flex-end; gap: 20px; } .offer-head span { display: none; }
 }
