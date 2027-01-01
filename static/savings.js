@@ -7,7 +7,7 @@ const PAYS = {
   bill: ["Fixed return", "good", "Bought at a discount and repaid in full at the end, so the return is known when you buy and hold to the end."],
 };
 const KINDS = [["all", "All"], ["easy", "Easy access"], ["notice", "Notice"], ["fixed", "Fixed"]];
-const BY_HAND = ["bank-of-scotland", "coventry", "yorkshire", "paragon", "investec", "revolut", "secure-trust", "hampshire-trust", "ford-money", "handelsbanken"];     // tried, and could not be read
+const BY_HAND = ["chorley", "paragon", "investec", "revolut", "secure-trust", "hampshire-trust", "handelsbanken"];     // tried, and could not be read
 const termOf = x => x.kind === "bill" ? "Up to 6 months" : x.kind === "fixed" ? (x.months % 12 ? `${x.months} months` : x.months === 12 ? "1 year" : `${x.months / 12} years`) : x.kind === "notice" ? (x.days ? `${x.days} days' notice` : "Notice") : "Easy access";
 const limits = x => x.least && x.most ? `${short(x.least)} to ${short(x.most)}` : x.least ? `From ${short(x.least)}` : x.most ? `Up to ${short(x.most)}` : "";
 const pct = n => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
@@ -28,7 +28,7 @@ function coverOf(x) {
 
 function offer(x, toggle) {
   const amount = amountOf(ui.rateAmount), b = bank(x.bank_id), room = S.savings.room[x.bank_id];
-  const more = x.rate == null || !toggle ? 0 : othersAt(x).length, open = ui.openRate === x.key;
+  const more = x.rate == null || !toggle || !ui.rateBest ? 0 : othersAt(x).length, open = ui.openRate === x.key;
   return h("li", { class: "offer" + (more ? " more" : "") + (more && open ? " open" : ""), onclick: e => more && !e.target.closest("a, button") && toggle(x) }, badge(x),
     h("div", { class: "who" }, more ? h("button", { class: "opener", "data-key": x.key, "aria-expanded": String(open), "data-tip": open ? "Hide its accounts" : "See all its accounts", onclick: () => toggle(x) }, h("b", {}, raw(nameOf(x))), h("span", { class: "chevron", "aria-hidden": "true" }, raw("›"))) : h("b", {}, raw(nameOf(x))), h("div", { class: "pills" }, x.kind !== "bill" && chip(b.result.score, b.result.score == null ? "Not enough data to score fairly" : `Safety rating: ${b.result.band}`),
       x.who && h("span", { class: "pill" }, x.who), amount > 0 && room && amount > Math.max(room.a, room.b) && h("span", { class: "pill warn", "data-tip": "This amount is more than either of you has left under the FSCS limit at this bank. A joint account counts as half each." }, amount / 2 <= Math.min(room.a, room.b) ? "FSCS covered only if joint" : "Over your FSCS cover"))),
@@ -72,6 +72,11 @@ function ownRow(x, list) {
   return h("li", { class: "offer-mine" }, h("button", { onclick: () => go("accounts") }, h("b", {}, "Your account"), h("span", {}, raw([bank(x.bank_id).name.split(" (")[0], x.label].filter(Boolean).join(", "))), h("b", { class: "num" }, pct(x.rate)), h("span", { class: "soft" }, place > list.length ? "Below every rate shown" : `Would rank ${place} of ${list.length + 1}`)));
 }
 
+// Part of a banking or company group based outside the UK. Everything else counts as a UK bank, including those with private investors from abroad.
+const OVERSEAS = ["santander", "tsb", "cater-allen", "handelsbanken", "chase", "marcus", "aldermore", "aib-ni", "bank-of-ireland-uk", "al-rayan", "brown-shipley", "danske", "ford-money", "gatehouse", "rci", "triodos"];
+// The groups in the Bank of England's 2025 Bank Capital Stress Test, which hold about 75% of UK lending. The seventh, Standard Chartered, is not in this app.
+const MAJOR = ["barclays", "hsbc", "lloyds", "bank-of-scotland", "nationwide", "natwest", "rbs", "coutts", "santander", "tsb", "cater-allen"];
+
 const TABS = [...KINDS, ["nsandi", "NS&I"]];
 function savingsPage(tabs) {
   const all = S.savings.rows, box = h("ul", { class: "offers" }), count = h("p", { class: "soft small" }), head = h("div", { class: "offer-head soft small" }), gov = ui.rateKind === "nsandi";
@@ -81,7 +86,7 @@ function savingsPage(tabs) {
   const draw = () => {
     const amount = amountOf(ui.rateAmount), seen = new Set(), up = ui.rateUp ? 1 : -1, get = x => ui.rateSort === "least" ? x.least : ui.rateSort === "safety" ? x.maker ? null : bank(x.bank_id).result.score : x.rate;
     const list = all.filter(x => gov ? x.bank_id === "nsandi" && !x.maker : x.pays !== "prize" && (ui.rateKind === "all" || x.kind === ui.rateKind || ui.rateKind === "fixed" && x.kind === "bill")
-      && (ui.rateKind !== "fixed" || !ui.rateTerm || x.months === +ui.rateTerm) && (ui.ratePromo || !x.promo) && (!ui.rateSafe || bank(x.bank_id).result.band === "Very strong"))
+      && (ui.rateKind !== "fixed" || !ui.rateTerm || x.months === +ui.rateTerm) && (ui.ratePromo || !x.promo) && (!ui.rateSafe || bank(x.bank_id).result.band === "Very strong") && (!ui.rateUK || !OVERSEAS.includes(x.bank_id)) && (!ui.rateMajor || MAJOR.includes(x.bank_id)))
       .filter(x => !amount || (x.least || 0) <= amount && (x.most || Infinity) >= amount)
       .sort((p, q) => (q.rate ?? -1) - (p.rate ?? -1) || (bank(q.bank_id).result.score ?? 0) - (bank(p.bank_id).result.score ?? 0))
       .filter(x => { const id = x.maker || x.bank_id; if (gov || !ui.rateBest) return true; if (seen.has(id)) return false; seen.add(id); return true; })
@@ -90,7 +95,7 @@ function savingsPage(tabs) {
     for (const x of list) {
       while (mine.length && (x.rate == null || (x.rate - mine[0].rate) * up >= 0)) rows.push(ownRow(mine.shift(), list));
       rows.push(offer(x, !gov && toggleBank));
-      if (!gov && ui.openRate === x.key && othersAt(x).length) rows.push(products(x));
+      if (!gov && ui.rateBest && ui.openRate === x.key && othersAt(x).length) rows.push(products(x));
     }
     if (list.length) rows.push(...mine.map(x => ownRow(x, list)));
     if (!gov && !S.holdings.some(x => x.rate > 0) && list.length) rows.splice(3, 0, h("li", { class: "offer-mine" }, h("button", { onclick: () => go("accounts") }, h("b", {}, "+ Add your account"), h("span", { class: "soft" }, "Enter its interest rate to see where it ranks"))));
@@ -107,7 +112,9 @@ function savingsPage(tabs) {
     h("section", { class: "card market" }, h("div", { class: "kinds", role: "group", "aria-label": "Type of account" }, TABS.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(ui.rateKind === v), onclick: () => { ui.rateKind = v; render(); } }, ui.rateKind === v && raw("✓ "), t))),
       h("div", { class: "options" }, h("label", { class: "saving" }, "Saving", moneyBox({ value: ui.rateAmount, placeholder: "10,000", oninput: e => { ui.rateAmount = e.target.value; draw(); } })),
         ui.rateKind === "fixed" && select([["", "Any length"], ...terms.map(m => [String(m), termOf({ kind: "fixed", months: m })])], ui.rateTerm, { class: "fit", "aria-label": "Length", onchange: e => { ui.rateTerm = e.target.value; draw(); } }),
-        !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8.2 or more out of 10. Banks without a score are left out."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "Best from each bank")]),
+        !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8.2 or more out of 10. Banks without a score are left out."),
+          toggle("rateUK", "UK banks only", "Leaves out banks owned by a group based outside the UK, such as Santander, TSB, Chase and Marcus. Their UK savings can still be FSCS protected."),
+          toggle("rateMajor", "Major banks only", "The groups in the Bank of England's 2025 stress test, which hold about 75% of UK lending: Barclays, HSBC, Lloyds, Nationwide, NatWest and Santander UK, with the banks they own."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "One row per bank", "On: each bank shows its best rate, and selecting it opens its other accounts. Off: every account has its own row.")]),
       count, head, box,
       h("p", { class: "soft small" }, "This covers the banks listed in this app, not the whole market. Cash ISAs, gilts and money market funds are not included. Check the rate and conditions with the bank before you open an account. For deals elsewhere, see ",
         link("https://moneyfactscompare.co.uk/savings-accounts/", raw("Moneyfacts")), " · ", link("https://www.moneysavingexpert.com/savings/savings-accounts-best-interest/", raw("MoneySavingExpert")))),

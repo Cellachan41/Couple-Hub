@@ -719,10 +719,6 @@
 "rate": 2.0,
 "at": "2027-01-01"
 },
-"tsb:2 or 3 year fixed": {
-"rate": 4.9,
-"at": "2027-01-01"
-},
 "co-op-bank:1 year fixed": {
 "rate": 4.5,
 "at": "2027-01-01"
@@ -733,6 +729,594 @@
 },
 "co-op-bank:3 year fixed": {
 "rate": 4.68,
+"at": "2027-01-01"
+},
+"tsb:1 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"tsb:2 year fixed": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"tsb:3 year fixed": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"tsb:Save Well Limited Access Account": {
+"rate": 3.25,
+"at": "2027-01-01"
+},
+"barclays:Everyday Saver": {
+"rate": 1.0,
+"at": "2027-01-01"
+},
+"barclays:Rainy Day Saver, up to \u00a35,000": {
+"rate": 4.07,
+"at": "2027-01-01"
+},
+"hsbc:Online Bonus Saver": {
+"rate": 3.75,
+"at": "2027-01-01"
+},
+"hsbc:Flexible Saver": {
+"rate": 1.1,
+"at": "2027-01-01"
+},
+"co-op-bank:Select Access Saver": {
+"rate": 3.28,
+"at": "2027-01-01"
+},
+"co-op-bank:Online Saver": {
+"rate": 2.0,
+"at": "2027-01-01"
+},
+"co-op-bank:Smart Saver": {
+"rate": 1.5,
+"at": "2027-01-01"
+},
+"rbs:1 year fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"rbs:2 year fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"rbs:3 year fixed": {
+"rate": 4.35,
+"at": "2027-01-01"
+},
+"rbs:1 year fixed, \u00a3100,000 or more": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"rbs:2 year fixed, \u00a3100,000 or more": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"rbs:3 year fixed, \u00a3100,000 or more": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"natwest:Flexible Saver": {
+"rate": 1.0,
+"at": "2027-01-01"
+},
+"natwest:Flexible Saver, \u00a325,000 or more": {
+"rate": 1.35,
+"at": "2027-01-01"
+},
+"natwest:Flexible Saver, \u00a3100,000 or more": {
+"rate": 1.6,
+"at": "2027-01-01"
+},
+"natwest:Flexible Saver, \u00a3250,000 or more": {
+"rate": 2.1,
+"at": "2027-01-01"
+},
+"rbs:Flexible Saver": {
+"rate": 1.0,
+"at": "2027-01-01"
+},
+"rbs:Flexible Saver, \u00a325,000 or more": {
+"rate": 1.35,
+"at": "2027-01-01"
+},
+"rbs:Flexible Saver, \u00a3100,000 or more": {
+"rate": 1.6,
+"at": "2027-01-01"
+},
+"rbs:Flexible Saver, \u00a3250,000 or more": {
+"rate": 2.1,
+"at": "2027-01-01"
+},
+"santander:1 year fixed": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"santander:2 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"santander:3 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"santander:Limited Access Saver": {
+"rate": 3.0,
+"at": "2027-01-01"
+},
+"starling:1 year fixed": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"zopa:6 month fixed": {
+"rate": 4.7,
+"at": "2027-01-01"
+},
+"zopa:1 year fixed": {
+"rate": 5.28,
+"at": "2027-01-01"
+},
+"zopa:2 year fixed": {
+"rate": 4.72,
+"at": "2027-01-01"
+},
+"zopa:3 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"zopa:4 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"zopa:5 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"zopa:Access pot": {
+"rate": 3.1,
+"at": "2027-01-01"
+},
+"zopa:7 day notice": {
+"rate": 3.34,
+"at": "2027-01-01"
+},
+"zopa:31 day notice": {
+"rate": 3.7,
+"at": "2027-01-01"
+},
+"zopa:95 day notice": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"monument:Easy Access Savings": {
+"rate": 3.77,
+"at": "2027-01-01"
+},
+"nottingham:Triple Access Saver": {
+"rate": 3.2,
+"at": "2027-01-01"
+},
+"nottingham:Online Easy Access": {
+"rate": 1.85,
+"at": "2027-01-01"
+},
+"principality:Online Bonus 5 Access": {
+"rate": 3.5,
+"at": "2027-01-01"
+},
+"principality:Online Easy Access": {
+"rate": 2.4,
+"at": "2027-01-01"
+},
+"saffron:Enviro Saver": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"saffron:Online Saver": {
+"rate": 3.8,
+"at": "2027-01-01"
+},
+"triodos:Online Saver Plus": {
+"rate": 2.5,
+"at": "2027-01-01"
+},
+"triodos:Online Saver": {
+"rate": 2.12,
+"at": "2027-01-01"
+},
+"ford-money:1 year fixed": {
+"rate": 5.27,
+"at": "2027-01-01"
+},
+"ford-money:Flexible Saver": {
+"rate": 4.34,
+"at": "2027-01-01"
+},
+"yorkshire:Fixed until 31 Jan 2028": {
+"rate": 4.65,
+"at": "2027-01-01"
+},
+"yorkshire:Fixed until 31 Jan 2029": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"yorkshire:Fixed until 31 Jan 2030": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"yorkshire:Easy Access Saver": {
+"rate": 3.65,
+"at": "2027-01-01"
+},
+"coventry:Fixed until 31 Dec 2027": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"coventry:Fixed until 31 Dec 2028": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"coventry:Fixed until 31 Dec 2029": {
+"rate": 4.7,
+"at": "2027-01-01"
+},
+"coventry:5 Access Saver": {
+"rate": 3.5,
+"at": "2027-01-01"
+},
+"coventry:Easy Access Saver": {
+"rate": 2.0,
+"at": "2027-01-01"
+},
+"bank-of-scotland:1 year fixed": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"bank-of-scotland:2 year fixed": {
+"rate": 4.4,
+"at": "2027-01-01"
+},
+"bank-of-scotland:Access Saver": {
+"rate": 0.9,
+"at": "2027-01-01"
+},
+"bank-of-scotland:Access Saver, \u00a3100,000 or more": {
+"rate": 1.0,
+"at": "2027-01-01"
+},
+"cumberland:1 year fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"cumberland:2 year fixed": {
+"rate": 4.55,
+"at": "2027-01-01"
+},
+"cumberland:5 year fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"cumberland:Instant Access": {
+"rate": 2.6,
+"at": "2027-01-01"
+},
+"bath:1 year fixed": {
+"rate": 4.4,
+"at": "2027-01-01"
+},
+"bath:2 year fixed": {
+"rate": 4.4,
+"at": "2027-01-01"
+},
+"bath:5 year fixed": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"bath:60 day notice": {
+"rate": 3.3,
+"at": "2027-01-01"
+},
+"bath:Limited Access Account": {
+"rate": 3.9,
+"at": "2027-01-01"
+},
+"bath:Instant Access": {
+"rate": 2.7,
+"at": "2027-01-01"
+},
+"darlington:1 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"darlington:2 year fixed": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"darlington:90 day notice": {
+"rate": 3.85,
+"at": "2027-01-01"
+},
+"darlington:Double Access Saver": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"darlington:Easy Access Saver": {
+"rate": 2.35,
+"at": "2027-01-01"
+},
+"ecology:Triple Access Saver": {
+"rate": 4.29,
+"at": "2027-01-01"
+},
+"ecology:Easy Access Account": {
+"rate": 2.3,
+"at": "2027-01-01"
+},
+"ecology:180 day notice": {
+"rate": 3.6,
+"at": "2027-01-01"
+},
+"ecology:35 day notice": {
+"rate": 2.75,
+"at": "2027-01-01"
+},
+"furness:1 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"furness:2 year fixed": {
+"rate": 4.7,
+"at": "2027-01-01"
+},
+"furness:5 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"furness:Double Access Saver": {
+"rate": 3.65,
+"at": "2027-01-01"
+},
+"furness:Everyday Saver": {
+"rate": 1.6,
+"at": "2027-01-01"
+},
+"hinckley-rugby:Fixed until 15 Feb 2028": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"hinckley-rugby:Fixed until 12 Apr 2029": {
+"rate": 5.4,
+"at": "2027-01-01"
+},
+"hinckley-rugby:5 year fixed": {
+"rate": 5.4,
+"at": "2027-01-01"
+},
+"hinckley-rugby:60 day notice": {
+"rate": 2.9,
+"at": "2027-01-01"
+},
+"hinckley-rugby:100 day notice": {
+"rate": 4.15,
+"at": "2027-01-01"
+},
+"hinckley-rugby:160 day notice": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"hinckley-rugby:Easy Access": {
+"rate": 1.51,
+"at": "2027-01-01"
+},
+"leek:1 year fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"leek:2 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"leek:5 year fixed": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"leek:Easy Access Saver": {
+"rate": 1.65,
+"at": "2027-01-01"
+},
+"progressive:1 year fixed": {
+"rate": 4.65,
+"at": "2027-01-01"
+},
+"progressive:2 year fixed": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"progressive:3 year fixed": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"progressive:Double Access Saver": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"progressive:Instant Access Saver, online": {
+"rate": 3.0,
+"at": "2027-01-01"
+},
+"scottish:Fixed until 27 Jan 2028": {
+"rate": 4.61,
+"at": "2027-01-01"
+},
+"scottish:Fixed until 24 Jan 2029": {
+"rate": 5.15,
+"at": "2027-01-01"
+},
+"scottish:E-Saver Plus": {
+"rate": 3.5,
+"at": "2027-01-01"
+},
+"scottish:Online Saver": {
+"rate": 2.4,
+"at": "2027-01-01"
+},
+"stafford:Triple Access Pullman": {
+"rate": 2.55,
+"at": "2027-01-01"
+},
+"stafford:35 day notice": {
+"rate": 2.7,
+"at": "2027-01-01"
+},
+"stafford:60 day notice": {
+"rate": 3.0,
+"at": "2027-01-01"
+},
+"stafford:90 day notice": {
+"rate": 3.65,
+"at": "2027-01-01"
+},
+"stafford:120 day notice": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"suffolk:1 year fixed": {
+"rate": 4.55,
+"at": "2027-01-01"
+},
+"suffolk:2 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"suffolk:3 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"suffolk:Everyday Saver": {
+"rate": 1.85,
+"at": "2027-01-01"
+},
+"bank-of-ireland-uk:6 month fixed": {
+"rate": 3.75,
+"at": "2027-01-01"
+},
+"bank-of-ireland-uk:1 year fixed": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"bank-of-ireland-uk:2 year fixed": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"bank-of-ireland-uk:Classic Saver": {
+"rate": 1.55,
+"at": "2027-01-01"
+},
+"danske:Danske Instant Access": {
+"rate": 1.2,
+"at": "2027-01-01"
+},
+"vernon:Fixed until 31 Dec 2027": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"vernon:Fixed until 31 Dec 2028": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"vernon:Triple Access": {
+"rate": 3.4,
+"at": "2027-01-01"
+},
+"vernon:Easy Access": {
+"rate": 1.9,
+"at": "2027-01-01"
+},
+"vernon:95 day notice": {
+"rate": 3.9,
+"at": "2027-01-01"
+},
+"vernon:35 day notice": {
+"rate": 3.5,
+"at": "2027-01-01"
+},
+"penrith:30 day notice": {
+"rate": 2.9,
+"at": "2027-01-01"
+},
+"penrith:60 day notice": {
+"rate": 3.1,
+"at": "2027-01-01"
+},
+"penrith:90 day notice": {
+"rate": 3.3,
+"at": "2027-01-01"
+},
+"penrith:Easy Access E-Saver": {
+"rate": 1.75,
+"at": "2027-01-01"
+},
+"harpenden:Fixed until 31 Jan 2029": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"harpenden:90 day notice": {
+"rate": 4.04,
+"at": "2027-01-01"
+},
+"harpenden:Online Single Access": {
+"rate": 4.36,
+"at": "2027-01-01"
+},
+"harpenden:Online Instant Access": {
+"rate": 3.4,
+"at": "2027-01-01"
+},
+"hanley:1 year fixed": {
+"rate": 4.3,
+"at": "2027-01-01"
+},
+"hanley:2 year fixed": {
+"rate": 4.3,
+"at": "2027-01-01"
+},
+"hanley:3 year fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"hanley:5 year fixed": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"hanley:Dual Access Saver, online": {
+"rate": 4.32,
+"at": "2027-01-01"
+},
+"west-brom:West Brom Saver": {
+"rate": 2.0,
+"at": "2027-01-01"
+},
+"newbury:Fixed until 26 Jul 2028": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"newbury:Fixed until 24 Oct 2029": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"newbury:90 day notice": {
+"rate": 3.65,
+"at": "2027-01-01"
+},
+"newbury:180 day notice": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"teachers:Easy Access Savings for Everyone": {
+"rate": 2.25,
 "at": "2027-01-01"
 },
 "nsandi:Premium Bonds": {
