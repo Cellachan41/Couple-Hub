@@ -25,6 +25,7 @@ import shortcut  # noqa: E402
 import performance  # noqa: E402
 import pillar3  # noqa: E402
 import ratings  # noqa: E402
+import savings  # noqa: E402
 import schools  # noqa: E402
 import sources  # noqa: E402
 import updater  # noqa: E402
@@ -40,6 +41,30 @@ def hold(i, bank, owner, amount, **k):
 
 def run(holdings, on=ON, scores=None, mergers=MERGE):
     return engine.assess(holdings, BANKS, scores or {"x": 8, "y": 7, "z": 6, "gov": 9.2, "fund": 9}, mergers, on)
+
+
+class Savings(unittest.TestCase):
+    def test_reads_by_name_only(self):
+        item = next(x for x in savings.LIST if x["key"] == "leeds:1 year fixed")
+        page = savings.words("<b>1 Year Fixed Rate Cash ISA (Issue 2)</b> Interest rate 4.10 % <!-- 9% --><b>1 Year Fixed Rate Bond (Issue 719)</b><i>Interest rate</i> 4.70 <b>%</b>")
+        self.assertEqual(savings.read(page, item), 4.7)
+        self.assertIsNone(savings.read("Our best rate is 4.70%", item))
+        self.assertIsNone(savings.read("1 Year Fixed Rate Bond (Issue 719) Interest rate 47%", item))
+
+    def test_odd_jumps_are_not_believed(self):
+        item = next(x for x in savings.LIST if x["key"] == "marcus:1 year fixed")
+        with mock.patch.object(sources, "fetch", side_effect=[b"", b"1 Year Fixed Rate Saver 8.15%"]):
+            self.assertEqual(savings.check(item["url"], [item], {item["key"]: {"rate": 5.15}}), ({}, [item["name"]]))
+
+    def test_list_is_sound(self):
+        keys = [x["key"] for x in savings.LIST]
+        ids = {b["id"] for b in json.loads(web.CATALOGUE.read_text(encoding="utf-8"))["banks"]}
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertLessEqual({x["bank_id"] for x in savings.LIST}, ids)
+        self.assertEqual(set(savings.seed()) ^ set(keys), {"treasury:bill"})
+        nsandi = [x for x in savings.LIST if x["bank_id"] == "nsandi" and x["find"]]
+        self.assertEqual([x["name"] for x in nsandi if x["pays"] == "prize"], ["Premium Bonds"])
+        self.assertTrue(all((x["pays"] == "fixed") == bool(x["months"]) for x in nsandi))
 
 
 class Fscs(unittest.TestCase):
@@ -526,6 +551,41 @@ class Server(unittest.TestCase):
         body = self.call("GET", "/calendar.ics")[1].decode()
         self.assertIn("DTSTART:20270110T143000", body)
         self.assertIn("SUMMARY:Viewing\\, 2 High St", body)
+
+    def test_savings_rates(self):
+        def rows():
+            return {x["key"]: x for x in json.loads(self.call("GET", "/api/state")[1])["savings"]["rows"]}
+        key, page = "marcus:1 year fixed", b"<p>1 Year Fixed Rate Saver</p><b>5.05% AER</b> Online Savings Account 3.9% AER"
+        start = rows()[key]["rate"]
+        with mock.patch.object(sources, "fetch", side_effect=lambda u, *a: b"User-agent: *\nAllow: /" if u.endswith("robots.txt") else page) as got:
+            self.assertEqual(self.app.read_rates(), (0, 0))      # nothing is read until a bank is switched on
+            self.assertFalse(got.called)
+            self.assertEqual(self.call("POST", "/api/rate-site", {"bank_id": "nowhere", "on": True})[0], 400)
+            self.assertEqual(self.call("POST", "/api/rate-site", {"bank_id": "marcus", "on": True})[0], 200)
+            self.assertEqual(json.loads(self.call("POST", "/api/rates", {})[1]), {"read": 1, "problems": 0})
+        self.assertEqual(rows()[key]["rate"], 5.05)
+        for answer, why in ((b"User-agent: *\nDisallow: /", "allow"), (urllib.error.HTTPError("", 403, "no", {}, None), "allow")):
+            with mock.patch.object(sources, "fetch", side_effect=[answer]):
+                self.assertEqual(self.app.read_rates(), (1, 1))
+            self.assertIn(why, self.app.store.get("rate_sites")["marcus"]["error"])
+        self.assertEqual(rows()[key]["rate"], 5.05)      # the last rate seen is kept
+        with mock.patch.object(sources, "fetch", side_effect=lambda u, *a: b"User-agent: *\nDisallow: /" if u.endswith("robots.txt") else page):
+            self.call("POST", "/api/rate-site", {"bank_id": "marcus", "on": True, "agreed": True})
+            self.assertEqual(self.app.read_rates(), (1, 0))      # the company's own permission outranks its general rules
+        with mock.patch.object(sources, "fetch", side_effect=urllib.error.HTTPError("", 403, "no", {}, None)), mock.patch.object(savings, "through_browser") as edge:
+            self.assertEqual(self.app.read_rates(), (1, 1))      # but being turned away is final
+            self.assertFalse(edge.called)
+        self.call("POST", "/api/rate", {"key": key, "rate": "4.6"})
+        self.call("POST", "/api/rate", {"key": key, "rate": "4.7"})      # replaces, never doubles
+        self.assertEqual((rows()[key]["rate"], len(self.app.store.items("rate"))), (4.7, 1))
+        self.call("DELETE", f"/api/rate/{rows()[key]['item']}")
+        self.assertEqual(rows()[key]["rate"], 5.05)
+        self.assertEqual(self.call("POST", "/api/rate", {"bank_id": "coventry", "name": "Bond", "kind": "fixed", "rate": "4.7"})[0], 400)      # no length
+        mine = json.loads(self.call("POST", "/api/rate", {"bank_id": "coventry", "name": "Bond", "kind": "fixed", "rate": "4.7", "months": "24"})[1])["id"]
+        self.assertEqual(rows()[f"own:{mine}"]["months"], 24)
+        self.call("DELETE", f"/api/rate/{mine}"); self.call("POST", "/api/rate-site", {"bank_id": "marcus", "on": False})
+        self.assertEqual(self.app.store.get("rate_sites"), {})
+        self.assertGreater(start, 0)
 
     def test_refresh_survives_failures(self):
         with mock.patch.object(sources, "fetch", side_effect=OSError("offline")):

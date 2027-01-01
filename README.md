@@ -35,6 +35,7 @@ You can also install from a zip file. Each update has to pass a self-test first,
 | CET1, leverage, LCR, NSFR | Each bank's Pillar 3 report, table UK KM1 |
 | S&P, Moody's and Fitch ratings | [bankcreditratings.co.uk/data](https://bankcreditratings.co.uk/data), an independent free dataset |
 | Share prices (shown, not scored) | Yahoo Finance, through an unofficial address that may change |
+| Savings rates | Each bank's own rates page, only for banks you switch on and only where the site's robots.txt allows it or the company has agreed |
 | News | Bank of England and FCA news feeds |
 | London schools | [Get Information About Schools](https://get-information-schools.service.gov.uk/), Open Government Licence |
 | Exam results | Department for Education, [Explore Education Statistics](https://explore-education-statistics.service.gov.uk/), Open Government Licence |
@@ -59,6 +60,7 @@ The 1 to 10 ratings are this app's own arithmetic, explained on the Banks page. 
 | `ratings.py` | School ratings from 1 to 10 |
 | `isc.py`, `fees.py` | Private school results files, and fees from school websites |
 | `banks.json` | Bank list, shared licences, mergers, report locations |
+| `savings.py`, `savings.json` | Savings accounts, how each rate is read, and the starting rates |
 | `sources.py`, `pillar3.py` | Fetching data and reading reports |
 | `app.py`, `store.py` | Web server and storage |
 | `shortcut.py` | Desktop shortcut |

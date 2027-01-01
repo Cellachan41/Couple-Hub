@@ -1,0 +1,786 @@
+{
+"nationwide:1 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"nationwide:2 year fixed": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"nationwide:3 year fixed": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"nationwide:5 year fixed": {
+"rate": 5.0,
+"at": "2027-01-01"
+},
+"nationwide:Triple Access saver": {
+"rate": 3.55,
+"at": "2027-01-01"
+},
+"lloyds:1 year fixed": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"lloyds:Limited Access Saver": {
+"rate": 3.0,
+"at": "2027-01-01"
+},
+"skipton:2 year fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"skipton:3 year fixed": {
+"rate": 4.87,
+"at": "2027-01-01"
+},
+"skipton:Two Access Saver": {
+"rate": 4.15,
+"at": "2027-01-01"
+},
+"leeds:1 year fixed": {
+"rate": 4.7,
+"at": "2027-01-01"
+},
+"leeds:2 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"leeds:Online Access Saver": {
+"rate": 4.16,
+"at": "2027-01-01"
+},
+"aldermore:9 month fixed": {
+"rate": 4.61,
+"at": "2027-01-01"
+},
+"aldermore:1 year fixed": {
+"rate": 4.88,
+"at": "2027-01-01"
+},
+"aldermore:2 year fixed": {
+"rate": 5.05,
+"at": "2027-01-01"
+},
+"aldermore:3 year fixed": {
+"rate": 5.16,
+"at": "2027-01-01"
+},
+"aldermore:4 year fixed": {
+"rate": 5.04,
+"at": "2027-01-01"
+},
+"aldermore:5 year fixed": {
+"rate": 5.06,
+"at": "2027-01-01"
+},
+"aldermore:18 month fixed": {
+"rate": 5.0,
+"at": "2027-01-01"
+},
+"aldermore:Double Access Account": {
+"rate": 3.75,
+"at": "2027-01-01"
+},
+"close-brothers:1 year fixed": {
+"rate": 5.1,
+"at": "2027-01-01"
+},
+"close-brothers:2 year fixed": {
+"rate": 5.02,
+"at": "2027-01-01"
+},
+"close-brothers:3 year fixed": {
+"rate": 4.96,
+"at": "2027-01-01"
+},
+"close-brothers:5 year fixed": {
+"rate": 4.91,
+"at": "2027-01-01"
+},
+"close-brothers:Easy Access Account": {
+"rate": 4.05,
+"at": "2027-01-01"
+},
+"close-brothers:95 day notice": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"chase:Chase Saver": {
+"rate": 2.5,
+"at": "2027-01-01"
+},
+"metro:1 year fixed": {
+"rate": 3.7,
+"at": "2027-01-01"
+},
+"metro:18 month fixed": {
+"rate": 3.7,
+"at": "2027-01-01"
+},
+"metro:3 year fixed": {
+"rate": 3.75,
+"at": "2027-01-01"
+},
+"metro:Instant Access Savings": {
+"rate": 1.05,
+"at": "2027-01-01"
+},
+"charter-savings:1 year fixed": {
+"rate": 4.95,
+"at": "2027-01-01"
+},
+"charter-savings:2 year fixed": {
+"rate": 4.99,
+"at": "2027-01-01"
+},
+"charter-savings:Easy Access": {
+"rate": 4.3,
+"at": "2027-01-01"
+},
+"principality:1 year fixed": {
+"rate": 4.45,
+"at": "2027-01-01"
+},
+"principality:2 year fixed": {
+"rate": 4.55,
+"at": "2027-01-01"
+},
+"principality:3 year fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"principality:5 year fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"tandem:1 year fixed": {
+"rate": 4.68,
+"at": "2027-01-01"
+},
+"tandem:18 month fixed": {
+"rate": 4.78,
+"at": "2027-01-01"
+},
+"tandem:2 year fixed": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"tandem:3 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"tandem:5 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"tandem:Instant Access Saver": {
+"rate": 3.4,
+"at": "2027-01-01"
+},
+"al-rayan:12 month fixed": {
+"rate": 5.2,
+"at": "2027-01-01"
+},
+"al-rayan:24 month fixed": {
+"rate": 4.43,
+"at": "2027-01-01"
+},
+"al-rayan:36 month fixed": {
+"rate": 4.55,
+"at": "2027-01-01"
+},
+"al-rayan:Everyday Saver": {
+"rate": 2.75,
+"at": "2027-01-01"
+},
+"triodos:1 year Ethical Savings Bond": {
+"rate": 4.26,
+"at": "2027-01-01"
+},
+"utb:6 month fixed": {
+"rate": 4.24,
+"at": "2027-01-01"
+},
+"utb:9 month fixed": {
+"rate": 4.72,
+"at": "2027-01-01"
+},
+"utb:15 month fixed": {
+"rate": 5.25,
+"at": "2027-01-01"
+},
+"utb:18 month fixed": {
+"rate": 5.26,
+"at": "2027-01-01"
+},
+"utb:1 year fixed": {
+"rate": 5.17,
+"at": "2027-01-01"
+},
+"utb:2 year fixed": {
+"rate": 5.28,
+"at": "2027-01-01"
+},
+"utb:3 year fixed": {
+"rate": 5.28,
+"at": "2027-01-01"
+},
+"utb:5 year fixed": {
+"rate": 5.0,
+"at": "2027-01-01"
+},
+"utb:Easy Access Account": {
+"rate": 3.9,
+"at": "2027-01-01"
+},
+"utb:Limited Access Saver": {
+"rate": 4.45,
+"at": "2027-01-01"
+},
+"gatehouse:1 year fixed": {
+"rate": 5.39,
+"at": "2027-01-01"
+},
+"gatehouse:2 year fixed": {
+"rate": 5.44,
+"at": "2027-01-01"
+},
+"gatehouse:3 year fixed": {
+"rate": 5.35,
+"at": "2027-01-01"
+},
+"gatehouse:4 year fixed": {
+"rate": 5.2,
+"at": "2027-01-01"
+},
+"gatehouse:5 year fixed": {
+"rate": 5.45,
+"at": "2027-01-01"
+},
+"gatehouse:18 month fixed": {
+"rate": 5.35,
+"at": "2027-01-01"
+},
+"gatehouse:Easy Access Account": {
+"rate": 2.65,
+"at": "2027-01-01"
+},
+"rci:1 year fixed": {
+"rate": 5.05,
+"at": "2027-01-01"
+},
+"rci:2 year fixed": {
+"rate": 5.2,
+"at": "2027-01-01"
+},
+"rci:3 year fixed": {
+"rate": 5.2,
+"at": "2027-01-01"
+},
+"rci:4 year fixed": {
+"rate": 5.2,
+"at": "2027-01-01"
+},
+"rci:5 year fixed": {
+"rate": 5.3,
+"at": "2027-01-01"
+},
+"rci:Freedom easy access": {
+"rate": 4.15,
+"at": "2027-01-01"
+},
+"rci:14 day notice": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"rci:95 day notice": {
+"rate": 4.3,
+"at": "2027-01-01"
+},
+"allica:6 month fixed": {
+"rate": 3.75,
+"at": "2027-01-01"
+},
+"allica:12 month fixed": {
+"rate": 3.9,
+"at": "2027-01-01"
+},
+"allica:18 month fixed": {
+"rate": 3.8,
+"at": "2027-01-01"
+},
+"allica:24 month fixed": {
+"rate": 3.8,
+"at": "2027-01-01"
+},
+"allica:95 day notice": {
+"rate": 3.4,
+"at": "2027-01-01"
+},
+"allica:180 day notice": {
+"rate": 3.7,
+"at": "2027-01-01"
+},
+"cambridge:1 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"cambridge:2 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"cambridge:5 year fixed": {
+"rate": 4.65,
+"at": "2027-01-01"
+},
+"cambridge:18 month fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"cambridge:Double Access Saver": {
+"rate": 4.2,
+"at": "2027-01-01"
+},
+"newcastle:1 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"newcastle:2 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"newcastle:5 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"newcastle:18 month fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"newcastle:Double Access Saver": {
+"rate": 3.45,
+"at": "2027-01-01"
+},
+"west-brom:1 year fixed": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"west-brom:2 year fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"nottingham:1 year fixed": {
+"rate": 4.65,
+"at": "2027-01-01"
+},
+"nottingham:2 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"nottingham:3 year fixed": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"nottingham:5 year fixed": {
+"rate": 4.95,
+"at": "2027-01-01"
+},
+"vanquis:1 year fixed": {
+"rate": 4.8,
+"at": "2027-01-01"
+},
+"vanquis:2 year fixed": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"vanquis:3 year fixed": {
+"rate": 4.95,
+"at": "2027-01-01"
+},
+"vanquis:4 year fixed": {
+"rate": 4.97,
+"at": "2027-01-01"
+},
+"vanquis:5 year fixed": {
+"rate": 5.0,
+"at": "2027-01-01"
+},
+"vanquis:Triple Access Saver": {
+"rate": 4.08,
+"at": "2027-01-01"
+},
+"vanquis:Easy Access Account": {
+"rate": 3.25,
+"at": "2027-01-01"
+},
+"vanquis:30 day notice": {
+"rate": 3.67,
+"at": "2027-01-01"
+},
+"gb-bank:6 month fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"gb-bank:1 year fixed": {
+"rate": 5.33,
+"at": "2027-01-01"
+},
+"gb-bank:2 year fixed": {
+"rate": 5.28,
+"at": "2027-01-01"
+},
+"gb-bank:3 year fixed": {
+"rate": 5.28,
+"at": "2027-01-01"
+},
+"gb-bank:5 year fixed": {
+"rate": 5.35,
+"at": "2027-01-01"
+},
+"gb-bank:120 day notice": {
+"rate": 4.08,
+"at": "2027-01-01"
+},
+"gb-bank:150 day notice": {
+"rate": 4.38,
+"at": "2027-01-01"
+},
+"gb-bank:Easy Access Account": {
+"rate": 3.75,
+"at": "2027-01-01"
+},
+"recognise:1 year fixed": {
+"rate": 5.25,
+"at": "2027-01-01"
+},
+"recognise:2 year fixed": {
+"rate": 5.0,
+"at": "2027-01-01"
+},
+"recognise:95 day notice": {
+"rate": 3.95,
+"at": "2027-01-01"
+},
+"monument:6 month fixed": {
+"rate": 3.75,
+"at": "2027-01-01"
+},
+"monument:12 month fixed": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"monument:35 day notice": {
+"rate": 3.82,
+"at": "2027-01-01"
+},
+"monument:95 day notice": {
+"rate": 4.35,
+"at": "2027-01-01"
+},
+"hodge:Easy Access": {
+"rate": 4.26,
+"at": "2027-01-01"
+},
+"hodge:1 year fixed": {
+"rate": 5.1,
+"at": "2027-01-01"
+},
+"hodge:2 year fixed": {
+"rate": 5.15,
+"at": "2027-01-01"
+},
+"hodge:3 year fixed": {
+"rate": 5.05,
+"at": "2027-01-01"
+},
+"hodge:5 year fixed": {
+"rate": 5.05,
+"at": "2027-01-01"
+},
+"oxbury:2 year fixed": {
+"rate": 5.21,
+"at": "2027-01-01"
+},
+"oxbury:3 year fixed": {
+"rate": 5.37,
+"at": "2027-01-01"
+},
+"oxbury:5 year fixed": {
+"rate": 5.34,
+"at": "2027-01-01"
+},
+"oxbury:35 day notice": {
+"rate": 4.16,
+"at": "2027-01-01"
+},
+"oxbury:65 day notice": {
+"rate": 4.17,
+"at": "2027-01-01"
+},
+"oxbury:90 day notice": {
+"rate": 4.18,
+"at": "2027-01-01"
+},
+"oxbury:120 day notice": {
+"rate": 4.19,
+"at": "2027-01-01"
+},
+"oxbury:Easy Access Account": {
+"rate": 3.52,
+"at": "2027-01-01"
+},
+"saffron:1 year fixed": {
+"rate": 4.46,
+"at": "2027-01-01"
+},
+"saffron:2 year fixed": {
+"rate": 3.95,
+"at": "2027-01-01"
+},
+"marcus:1 year fixed": {
+"rate": 5.15,
+"at": "2027-01-01"
+},
+"marcus:Online Savings Account": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"shawbrook:9 month fixed": {
+"rate": 4.76,
+"at": "2027-01-01"
+},
+"shawbrook:1 year fixed": {
+"rate": 4.78,
+"at": "2027-01-01"
+},
+"shawbrook:2 year fixed": {
+"rate": 4.85,
+"at": "2027-01-01"
+},
+"shawbrook:3 year fixed": {
+"rate": 3.9,
+"at": "2027-01-01"
+},
+"shawbrook:5 year fixed": {
+"rate": 5.25,
+"at": "2027-01-01"
+},
+"shawbrook:45 day notice": {
+"rate": 4.09,
+"at": "2027-01-01"
+},
+"shawbrook:120 day notice": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"shawbrook:Bonus Easy Access": {
+"rate": 4.13,
+"at": "2027-01-01"
+},
+"shawbrook:Easy Access Plus": {
+"rate": 3.88,
+"at": "2027-01-01"
+},
+"atom:6 month fixed": {
+"rate": 4.55,
+"at": "2027-01-01"
+},
+"atom:9 month fixed": {
+"rate": 4.55,
+"at": "2027-01-01"
+},
+"atom:1 year fixed": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"atom:2 year fixed": {
+"rate": 5.1,
+"at": "2027-01-01"
+},
+"atom:3 year fixed": {
+"rate": 5.1,
+"at": "2027-01-01"
+},
+"atom:5 year fixed": {
+"rate": 5.2,
+"at": "2027-01-01"
+},
+"atom:Instant Saver Reward": {
+"rate": 3.49,
+"at": "2027-01-01"
+},
+"zopa:Limited Access pot": {
+"rate": 3.5,
+"at": "2027-01-01"
+},
+"oaknorth:6 month fixed": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"oaknorth:9 month fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"oaknorth:12 month fixed": {
+"rate": 5.03,
+"at": "2027-01-01"
+},
+"oaknorth:15 month fixed": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"oaknorth:18 month fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"oaknorth:24 month fixed": {
+"rate": 5.05,
+"at": "2027-01-01"
+},
+"oaknorth:Easy Access Tracker": {
+"rate": 3.25,
+"at": "2027-01-01"
+},
+"starling:Easy Saver": {
+"rate": 2.75,
+"at": "2027-01-01"
+},
+"monzo:Instant Access pot": {
+"rate": 2.8,
+"at": "2027-01-01"
+},
+"monzo:2 year fixed": {
+"rate": 4.75,
+"at": "2027-01-01"
+},
+"kent-reliance:6 month fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"kent-reliance:9 month fixed": {
+"rate": 4.7,
+"at": "2027-01-01"
+},
+"kent-reliance:1 year fixed": {
+"rate": 4.96,
+"at": "2027-01-01"
+},
+"kent-reliance:2 year fixed": {
+"rate": 4.99,
+"at": "2027-01-01"
+},
+"kent-reliance:35 day notice": {
+"rate": 4.05,
+"at": "2027-01-01"
+},
+"kent-reliance:Easy Access Savings": {
+"rate": 3.3,
+"at": "2027-01-01"
+},
+"natwest:1 year fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"natwest:2 year fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"natwest:3 year fixed": {
+"rate": 4.35,
+"at": "2027-01-01"
+},
+"natwest:1 year fixed, \u00a3100,000 or more": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"natwest:2 year fixed, \u00a3100,000 or more": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"natwest:3 year fixed, \u00a3100,000 or more": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"barclays:1 year fixed": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"hsbc:1 year fixed": {
+"rate": 4.6,
+"at": "2027-01-01"
+},
+"hsbc:2 year fixed": {
+"rate": 4.7,
+"at": "2027-01-01"
+},
+"santander:Easy Access Saver": {
+"rate": 2.0,
+"at": "2027-01-01"
+},
+"tsb:2 or 3 year fixed": {
+"rate": 4.9,
+"at": "2027-01-01"
+},
+"co-op-bank:1 year fixed": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"co-op-bank:2 year fixed": {
+"rate": 4.59,
+"at": "2027-01-01"
+},
+"co-op-bank:3 year fixed": {
+"rate": 4.68,
+"at": "2027-01-01"
+},
+"nsandi:Premium Bonds": {
+"rate": 4.35,
+"at": "2027-01-01"
+},
+"nsandi:Direct Saver": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"nsandi:Income Bonds": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Growth Bond, 1 year": {
+"rate": 5.21,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Growth Bond, 2 year": {
+"rate": 5.25,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Growth Bond, 3 year": {
+"rate": 5.27,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Growth Bond, 5 year": {
+"rate": 5.35,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Income Bond, 1 year": {
+"rate": 5.21,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Income Bond, 2 year": {
+"rate": 5.25,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Income Bond, 3 year": {
+"rate": 5.27,
+"at": "2027-01-01"
+},
+"nsandi:Guaranteed Income Bond, 5 year": {
+"rate": 5.35,
+"at": "2027-01-01"
+},
+"nsandi:Green Savings Bond, 3 year": {
+"rate": 5.15,
+"at": "2027-01-01"
+}
+}

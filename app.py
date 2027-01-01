@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.error
 import urllib.request
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
@@ -32,6 +33,7 @@ import fees
 import isc
 import performance
 import ratings
+import savings
 import schools
 import shortcut
 import sources
@@ -117,7 +119,8 @@ class App:
         self.store = Store(folder)
         cat = json.loads(CATALOGUE.read_text(encoding="utf-8"))
         self.catalogue, self.mergers = cat["banks"], cat["mergers"]
-        self.refreshing, self.journeying, self.listing, self.school_lock = (threading.Lock() for _ in range(4))
+        self.refreshing, self.journeying, self.listing, self.school_lock, self.rate_lock = (threading.Lock() for _ in range(5))
+        self.seed_rates = savings.seed()
         self._schools, self._by_urn, self.homes_busy, self.homes_error = None, {}, None, None
         self.progress = None
         self.restart = threading.Event()
@@ -178,7 +181,7 @@ class App:
             "mergers": [m for m in self.mergers if m["date"] >= date.today().isoformat()],
             "news": [n for n in self.store.get("news", []) if set(n["banks"]) & used][:8],
             "changes": self.store.get("changes", []), "refresh": self.store.get("refresh"), "progress": self.progress,
-            "homes": self.homes(),
+            "homes": self.homes(), "savings": self.savings(holdings, banks),
             "windows": sys.platform == "win32",
             "rules": {"limit": engine.FSCS_LIMIT, "thb": engine.THB_LIMIT, "weights": engine.WEIGHTS,
                       "names": engine.METRIC_NAMES, "scales": engine.SCALES, "unrated": engine.UNRATED_POINTS,
@@ -293,6 +296,14 @@ class App:
             except Exception as e:
                 note("Regulator news", False, str(e)[:200])
 
+            self.progress["step"] = "Savings rates"
+            try:
+                n, bad = self.read_rates()
+                if n:
+                    note("Savings rates", not bad, f"{n} banks read" + (f", {bad} with something missing. See Savings rates on the Banks page" if bad else ""))
+            except Exception as e:
+                note("Savings rates", False, str(e)[:200])
+
             now, stamp = self.banks(), date.today().isoformat()
             changes = [{"date": stamp, "bank": k, "from": before.get(k), "to": b["result"]["score"]}
                        for k, b in now.items() if before.get(k) != b["result"]["score"]]
@@ -303,6 +314,79 @@ class App:
             self.progress = None
             self.store.rev += 1
             self.refreshing.release()
+
+    # ---- savings rates
+
+    def savings(self, holdings, banks):
+        """Every account with its newest rate, which banks are read automatically, and the cover each of you has left."""
+        live, own, rows = self.store.get("rates", {}), self.store.items("rate"), []
+        typed = {x["key"]: x for x in own if x.get("key")}
+        for x in savings.LIST:
+            auto = max((r for r in (live.get(x["key"]), self.seed_rates.get(x["key"])) if r), key=lambda r: r["at"], default=None)
+            mine = typed.get(x["key"])
+            rows.append({**{k: v for k, v in x.items() if k not in ("find", "browser")}, "rate": None, "at": None, **(auto or {}),
+                         **({"rate": mine["rate"], "at": mine["at"], "item": mine["id"]} if mine else {})})
+        rows += [{**x, "key": f"own:{x['id']}", "item": x["id"], "own": True} for x in own if not x.get("key")]
+        rows = [r for r in rows if r["bank_id"] in banks]
+        on, room = self.store.get("rate_sites", {}), {}
+        used = {(o, r["licence"]): r["room"] for o, rs in engine.assess(holdings, banks, {}, self.mergers)["people"].items() for r in rs}
+        for b in {r["bank_id"] for r in rows}:
+            if banks[b]["type"] in ("bank", "society"):
+                licence = engine.licence_of(b, self.mergers, date.today())
+                room[b] = {o: engine.FSCS_LIMIT if used.get((o, licence)) is None else used[o, licence] for o in ("a", "b")}
+        sites = {}
+        for url, xs in savings.pages().items():
+            sites.setdefault(xs[0]["bank_id"], url)
+        return {"rows": rows, "room": room, "sites": [{"bank_id": b, "url": u, **on.get(b, {"on": None})} for b, u in sites.items() if b in banks]}
+
+    def read_rates(self, only=None):
+        """Reads the sites that have been switched on, one page at a time for each bank. Gives (banks read, problems)."""
+        with self.rate_lock:
+            on, groups = self.store.get("rate_sites", {}), {}
+            for url, xs in savings.pages().items():
+                if xs[0]["bank_id"] in on and only in (None, xs[0]["bank_id"]):
+                    groups.setdefault(xs[0]["bank_id"], []).append((url, xs))
+
+            def one(group):
+                have, got, missed, error = {**self.seed_rates, **self.store.get("rates", {})}, {}, [], None
+                for url, xs in group[1]:
+                    try:
+                        g, m = savings.check(url, xs, have, bool(on[group[0]].get("agreed")))
+                        got.update(g)
+                        missed += m
+                    except urllib.error.HTTPError as e:
+                        error = "The site turned the app away" if e.code in (401, 403, 429) else f"The page gave error {e.code}"
+                    except ValueError as e:
+                        error = str(e)
+                    except Exception:
+                        error = "The site could not be reached"
+                return group[0], got, missed, error
+
+            problems = 0
+            with ThreadPoolExecutor(6) as pool:
+                for b, got, missed, error in pool.map(one, groups.items()):
+                    problems += bool(error or missed)
+                    with self.store.lock:
+                        sites = self.store.get("rate_sites", {})
+                        if b not in sites:      # switched off meanwhile
+                            continue
+                        sites[b] = {"on": sites[b]["on"], "agreed": bool(sites[b].get("agreed")), "error": error, "missed": missed, "at": date.today().isoformat() if got else sites[b].get("at")}
+                        self.store.set("rate_sites", sites)
+                        self.store.set("rates", {**self.store.get("rates", {}), **got})
+            return len(groups), problems
+
+    def switch_site(self, bank_id, on, agreed=False):
+        if bank_id not in {xs[0]["bank_id"] for xs in savings.pages().values()}:
+            raise Bad("The app can't read that bank's rates")
+        with self.store.lock:
+            sites = self.store.get("rate_sites", {})
+            if on:
+                sites[bank_id] = {"on": date.today().isoformat(), **sites.get(bank_id, {}), "agreed": agreed}
+            else:
+                sites.pop(bank_id, None)
+            self.store.set("rate_sites", sites)
+        if on:
+            threading.Thread(target=self.read_rates, args=(bank_id,), daemon=True).start()
 
     # ---- homes and schools
 
@@ -496,6 +580,25 @@ class App:
                  "maturity": day(d.get("maturity"), "Maturity date") if d.get("access") == "fixed" else None,
                  "thb": thb, "thb_start": day(d.get("thb_start"), "The date the money first arrived", True) if thb else None,
                  "thb_amount": number(d.get("thb_amount"), name="Temporary amount") if thb else None}
+        elif kind == "rate":
+            listed = next((x for x in savings.LIST if x["key"] == d.get("key")), None)
+            rate = number(d.get("rate"), 0, 20, "The rate")
+            if rate is None:
+                raise Bad("Enter the rate")
+            v = {"rate": rate, "at": date.today().isoformat()}
+            if listed:
+                v.update(title=listed["name"], key=listed["key"])
+                item_id = next((x["id"] for x in self.store.items("rate") if x.get("key") == listed["key"]), None)
+            else:
+                if d.get("bank_id") not in self.banks():
+                    raise Bad("Choose a bank or building society")
+                v["kind"] = choice(d.get("kind"), ("easy", "notice", "fixed"), "easy")
+                fixed = v["kind"] == "fixed"
+                v.update(title=text(d.get("name"), 80), name=text(d.get("name"), 80), bank_id=d["bank_id"], pays="fixed" if fixed else "variable",
+                         months=int(number(d.get("months"), 1, 120, "The number of months") or 0) or None if fixed else None,
+                         least=number(d.get("least"), name="The minimum"), most=number(d.get("most"), name="The maximum"), note=text(d.get("note"), 200), url=web_link(d.get("url")))
+                if fixed and not v["months"]:
+                    raise Bad("Enter how many months it is fixed for")
         elif kind == "todo":
             v = {"title": text(d.get("title")), "who": choice(d.get("who"), ("a", "b", "both"), "both"),
                  "due": day(d.get("due"), "Due date"), "done": bool(d.get("done")),
@@ -832,9 +935,15 @@ class Handler(BaseHTTPRequestHandler):
             if not self.is_local():
                 raise Bad("Do this on the computer that runs the app")
             return app.collect_isc([text(n, 100) for n in d.get("names") or []])
+        if method == "POST" and head == "rate-site":
+            app.switch_site(d.get("bank_id"), bool(d.get("on")), bool(d.get("agreed")))
+            return {"ok": True}
+        if method == "POST" and head == "rates":
+            n, bad = app.read_rates()
+            return {"read": n, "problems": bad}
         if method == "POST" and head == "fees":
             return {"fees": app.find_fees(int(d.get("urn") or 0), bool(d.get("again")))}
-        if head in ("holding", "todo", "event", "place", "school", "report"):
+        if head in ("holding", "todo", "event", "place", "school", "report", "rate"):
             item = int(rest[0]) if rest else None
             if method == "DELETE" and item:
                 app.store.delete_item(head, item)

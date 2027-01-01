@@ -2,7 +2,7 @@
 /* Couple Hub screens. No libraries: h() builds elements, render() redraws the current page. */
 
 let S = null;                         // latest state from the server
-const ui = { page: location.hash.slice(1) || "overview", chart: "bars", sort: "score", desc: true, find: "", type: "all", month: null, who: "all" };
+const ui = { page: location.hash.slice(1) || "overview", chart: "bars", sort: "score", desc: true, find: "", type: "all", month: null, who: "all", bankTab: "ratings", rateKind: "all", rateTerm: "", rateAmount: "", rateBest: true };
 try { ui.chart = localStorage.chart || "bars"; } catch { /* private browsing */ }
 
 // ---- small helpers
@@ -425,8 +425,10 @@ function banks() {
         METRICS.map(m => h("td", { class: "num right" }, b.metrics?.[m[0]] != null ? fmt(b.metrics[m[0]]) : h("span", { class: "soft" }, "–"))),
         h("td", { class: "small" }, ratingText(b)), h("td", { class: "small soft num" }, b.metrics ? b.metrics.as_of ? nice(b.metrics.as_of) : "Undated" : "–"))))) : h("p", { class: "soft" }, "No banks match."));
   };
+  const tabs = seg([["ratings", "Ratings"], ["savings", "Savings rates"]], ui.bankTab, v => { ui.bankTab = v; render(); }, "Banks page");
+  if (ui.bankTab === "savings") return savingsPage(tabs);
   draw();
-  return [h("div", { class: "head" }, h("h1", {}, "Banks"), h("div", { class: "row" }, h("button", { class: "btn", disabled: !!S.progress, onclick: refreshNow }, S.progress ? `Refreshing ${S.progress.done}/${S.progress.total}` : "Refresh data"),
+  return [h("div", { class: "head" }, h("div", { class: "row" }, h("h1", {}, "Banks"), tabs), h("div", { class: "row" }, h("button", { class: "btn", disabled: !!S.progress, onclick: refreshNow }, S.progress ? `Refreshing ${S.progress.done}/${S.progress.total}` : "Refresh data"),
     h("button", { class: "btn main", onclick: addBankDialog }, "Add another"))),
   h("div", { class: "stack" }, h("section", { class: "card stack" }, h("div", { class: "row between" },
     seg([["all", "All"], ["mine", "Yours"], ["scored", "Rated"], ["bank", "Banks"], ["society", "Societies"]], ui.type, v => { ui.type = v; render(); }, "Filter"),

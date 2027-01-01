@@ -299,3 +299,4 @@ nav .langs { margin-bottom: 10px; } .langs button { white-space: nowrap; }
 }
 #tip.facts-tip { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 24px rgb(0 0 0 / .25); padding: 12px 14px; max-width: min(400px, calc(100vw - 16px)); white-space: normal; }
 #tip.facts-tip td { padding: 5px 0; vertical-align: top; } #tip.facts-tip td:first-child { padding-right: 14px; white-space: nowrap; }
+.rates th:nth-child(2), .rates td:nth-child(2) { min-width: 150px; } .rates .score { white-space: nowrap; } .row > select.fit { width: auto; }
