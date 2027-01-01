@@ -44,6 +44,10 @@ def run(holdings, on=ON, scores=None, mergers=MERGE):
 
 
 class NewestReport(unittest.TestCase):
+    def test_a_figure_split_into_pieces_is_read_whole(self):
+        page = "UK KM1 31 March 2026 14 Leverage ratio excluding claims on central banks (%) 14 . 7 % 20.3% 17 Liquidity coverage ratio (%) 299.9% 548.4%"
+        self.assertEqual(pillar3.parse_text([page])["leverage"], 14.7)
+
     def test_newest_report_wins_where_nsfr_is_no_longer_given(self):
         new, old = {"cet1": 17, "leverage": 6, "lcr": 150, "as_of": "2026-09-30"}, {"cet1": 18, "leverage": 7, "lcr": 200, "nsfr": 140, "as_of": "2024-03-31"}
         for cfg, date_ in (({"no_nsfr": True}, "2026-09-30"), ({}, "2024-03-31")):

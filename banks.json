@@ -939,9 +939,21 @@
     "index": [
      "https://www.atombank.co.uk/investor-information/"
     ],
-    "match": "pillar-3"
+    "match": "pillar-3",
+    "exclude": "rns\\.pdf",
+    "url": "https://www.atombank.co.uk/~/documents/investor-information/interim-pillar-3-disclosures-hy2027.pdf"
    },
    "seed": {
+    "metrics": {
+     "cet1": 12.8,
+     "leverage": 5.1,
+     "lcr": 277.7,
+     "nsfr": 160.8,
+     "as_of": "2026-09-30",
+     "page": 6,
+     "source": "https://www.atombank.co.uk/~/documents/investor-information/interim-pillar-3-disclosures-hy2027.pdf",
+     "note": "These figures are for the whole group, not the bank alone."
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1278,6 +1290,13 @@
    },
    "ticker": "SHAW.L",
    "seed": {
+    "metrics": {
+     "cet1": 13.4,
+     "as_of": "2026-09-30",
+     "source": "https://newswire.tickerapp.net/rns/2026-11-12/8173C/hGB5MwhH.content.html",
+     "report": "announcement",
+     "note": "This comes from its results announcement, because its full report cannot be read automatically. A score needs at least two ratios, and the announcement gives one."
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1360,12 +1379,22 @@
    "brands": [],
    "pillar3": {
     "index": [
-     "https://www.securetrustbank.com/investor-relations"
+     "https://www.securetrustbank.com/investor-relations/investors/results-reports-and-presentations"
     ],
-    "match": "pillar"
+    "match": "pillar",
+    "url": "https://www.securetrustbank.com/investor-relations/document-library/pillar-3-disclosure-2026-interim",
+    "no_nsfr": true
    },
    "ticker": "STB.L",
    "seed": {
+    "metrics": {
+     "cet1": 14.3,
+     "leverage": 10.3,
+     "lcr": 208.6,
+     "as_of": "2026-06-30",
+     "page": 5,
+     "source": "https://www.securetrustbank.com/investor-relations/document-library/pillar-3-disclosure-2026-interim"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1584,6 +1613,13 @@
    "frn": "143336",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 12.0,
+     "as_of": "2026-06-30",
+     "source": "https://www.directorstalkinterviews.com/arbuthnot-banking-group-reports-11-0m-first-half-profit-and-raises-dividend/4121256979",
+     "report": "announcement",
+     "note": "This comes from its results announcement, because its full report cannot be read automatically. A score needs at least two ratios, and the announcement gives one."
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1635,6 +1671,14 @@
    "frn": "579415",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 19.2,
+     "lcr": 587,
+     "as_of": "2025-12-31",
+     "page": 23,
+     "source": "https://ccbank.co.uk/wp-content/uploads/2026/04/Cambridge__Counties-Bank_Annual-Report_2025.pdf",
+     "report": "annual"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1669,6 +1713,17 @@
    "frn": "124655",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 14.9,
+     "leverage": 6.4,
+     "lcr": 287,
+     "nsfr": 200,
+     "as_of": "2025-12-31",
+     "page": 61,
+     "source": "https://danskebank.co.uk/-/media/danske-bank/uk/about-us/corporate-governance/annual-reports/northern-bank-annual-report-accounts-2025.pdf?rev=a79a533060b745c682e1796ed929cab5&hash=FAA2D970352C7AB5893C6D09B997681A",
+     "report": "annual",
+     "note": "The LCR here also counts the extra liquidity its regulator asks for."
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1711,7 +1766,25 @@
    "legal": "Gatehouse Bank",
    "type": "bank",
    "frn": "475346",
-   "brands": []
+   "brands": [],
+   "seed": {
+    "metrics": {
+     "cet1": 15.74,
+     "leverage": 6.53,
+     "as_of": "2025-12-31",
+     "page": 21,
+     "source": "https://gatehousebank.com/downloads/gatehouse-bank-annual-report-2025",
+     "report": "annual",
+     "note": "Moody's gave this bank a rating in 2022, but it is not mentioned in the latest annual report or by our ratings source, so the bank is treated as unrated."
+    },
+    "ratings": {
+     "ratings": {},
+     "outlooks": {},
+     "unrated": true,
+     "as_of": "2027-01-01",
+     "source": "https://bankcreditratings.co.uk/bank/gatehouse-bank-plc"
+    }
+   }
   },
   {
    "id": "gb-bank",
@@ -1721,6 +1794,15 @@
    "frn": "850286",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 19.14,
+     "leverage": 4.97,
+     "lcr": 210,
+     "nsfr": 191,
+     "as_of": "2025-09-30",
+     "page": 13,
+     "source": "https://www.gbbank.co.uk/download/5065/?tmstv=1766062359"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1728,6 +1810,13 @@
      "as_of": "2026-12-29",
      "source": "https://bankcreditratings.co.uk/bank/gb-bank-limited"
     }
+   },
+   "pillar3": {
+    "index": [
+     "https://www.gbbank.co.uk/pillar-3-disclosure/"
+    ],
+    "match": "pillar",
+    "url": "https://www.gbbank.co.uk/download/5065/?tmstv=1766062359"
    }
   },
   {
@@ -1738,6 +1827,14 @@
    "frn": "606934",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 17,
+     "as_of": "2025-12-31",
+     "page": 12,
+     "source": "https://cdn.craft.cloud/019db931-b985-7148-ac09-8f1d1e20d1a6/assets/content/hampden/content/Hampden_Bank_Annual_Report_2025_2026-06-09-100801_cggc.pdf",
+     "report": "annual",
+     "note": "The report rounds its capital ratio to the nearest whole number and gives no other ratio. A score needs at least two."
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1757,6 +1854,15 @@
     "Julian Hodge Bank"
    ],
    "seed": {
+    "metrics": {
+     "cet1": 17.5,
+     "leverage": 8.1,
+     "lcr": 310.7,
+     "as_of": "2025-09-30",
+     "page": 13,
+     "source": "https://hodgebank.co.uk/wp-content/uploads/2026/02/Hodge-AR-28.01.26.pdf",
+     "report": "annual"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1791,6 +1897,15 @@
    "frn": "834822",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 16.51,
+     "leverage": 9.4,
+     "lcr": 340.1,
+     "nsfr": 160.6,
+     "as_of": "2025-12-31",
+     "page": 11,
+     "source": "https://www.oxbury.com/media/yqqdu010/oxbury-bank-plc-pillar-3-2025.pdf"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1808,6 +1923,15 @@
    "frn": "815220",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 13.46,
+     "leverage": 10.6,
+     "lcr": 287,
+     "nsfr": 126,
+     "as_of": "2024-12-31",
+     "page": 7,
+     "source": "https://www.rcibank.co.uk/sites/default/files/2025-12/Pillar%20III%20Disclosures%20FY%202024%20-%20External.pdf"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1815,6 +1939,13 @@
      "as_of": "2026-12-29",
      "source": "https://bankcreditratings.co.uk/bank/rci-bank-uk-limited"
     }
+   },
+   "pillar3": {
+    "index": [
+     "https://www.rcibank.co.uk/about-us/facts-and-figures"
+    ],
+    "match": "pillar",
+    "url": "https://www.rcibank.co.uk/sites/default/files/2025-12/Pillar%20III%20Disclosures%20FY%202024%20-%20External.pdf"
    }
   },
   {
@@ -1825,6 +1956,15 @@
    "frn": "204409",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 20.9,
+     "leverage": 14.7,
+     "lcr": 299.9,
+     "nsfr": 176.4,
+     "as_of": "2026-03-31",
+     "page": 3,
+     "source": "https://recognisebank.co.uk/wp-content/uploads/Pillar-3-disclosure-March-2026-RBL-v1.1-To-BAC-updated_-1-1.pdf"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1842,6 +1982,16 @@
    "frn": "204537",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 21.8,
+     "leverage": 13.3,
+     "lcr": 228,
+     "as_of": "2026-03-31",
+     "page": 15,
+     "source": "https://www.reliancebankltd.com/wp-content/uploads/2026/08/RBL-Annual-Accounts-31st-March-2026.pdf",
+     "report": "annual",
+     "note": "The report gives the LCR as 228% in two places and 247% in another. This uses the lower figure."
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1876,6 +2026,14 @@
    "frn": "207701",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 17.33,
+     "leverage": 10.13,
+     "as_of": "2025-12-31",
+     "page": 32,
+     "source": "https://www.charitybank.org/wp-content/uploads/2026/06/Charity-Bank-2025-Annual-Report-signed.pdf",
+     "report": "annual"
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},
@@ -1914,6 +2072,17 @@
    "frn": "204571",
    "brands": [],
    "seed": {
+    "metrics": {
+     "cet1": 13.1,
+     "leverage": 6.05,
+     "lcr": 1080,
+     "nsfr": 252,
+     "as_of": "2025-12-31",
+     "page": 21,
+     "source": "https://weatherbys.bank/app/uploads/2026/05/Weatherbys-Banking-Group-Annual-report-2025.pdf",
+     "report": "annual",
+     "note": "These figures are for the whole group, not the bank alone."
+    },
     "ratings": {
      "ratings": {},
      "outlooks": {},

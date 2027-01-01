@@ -77,7 +77,8 @@ def parse_text(pages, only=None):
     `only` is for reports covering several companies: tables are read from the first
     page matching it (and the page after), while dates still come from the front pages.
     """
-    pages = [re.sub(r"\s+", " ", p) for p in pages]
+    # Some PDFs split a figure into pieces: "14 . 7 %".
+    pages = [re.sub(r"(\d) \. (\d)", r"\1.\2", re.sub(r"\s+", " ", p)) for p in pages]
     if only:
         start = next((i for i, p in enumerate(pages) if re.search(only, p)), None)
         if start is None:
