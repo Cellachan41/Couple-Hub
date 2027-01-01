@@ -107,7 +107,7 @@ function savingsPage(tabs) {
     h("section", { class: "card market" }, h("div", { class: "kinds", role: "group", "aria-label": "Type of account" }, TABS.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(ui.rateKind === v), onclick: () => { ui.rateKind = v; render(); } }, ui.rateKind === v && raw("✓ "), t))),
       h("div", { class: "options" }, h("label", { class: "saving" }, "Saving", moneyBox({ value: ui.rateAmount, placeholder: "10,000", oninput: e => { ui.rateAmount = e.target.value; draw(); } })),
         ui.rateKind === "fixed" && select([["", "Any length"], ...terms.map(m => [String(m), termOf({ kind: "fixed", months: m })])], ui.rateTerm, { class: "fit", "aria-label": "Length", onchange: e => { ui.rateTerm = e.target.value; draw(); } }),
-        !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8 or more out of 10. Banks without a score are left out."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "Best from each bank")]),
+        !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8.2 or more out of 10. Banks without a score are left out."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "Best from each bank")]),
       count, head, box,
       h("p", { class: "soft small" }, "This covers the banks listed in this app, not the whole market. Cash ISAs, gilts and money market funds are not included. Check the rate and conditions with the bank before you open an account. For deals elsewhere, see ",
         link("https://moneyfactscompare.co.uk/savings-accounts/", raw("Moneyfacts")), " · ", link("https://www.moneysavingexpert.com/savings/savings-accounts-best-interest/", raw("MoneySavingExpert")))),
