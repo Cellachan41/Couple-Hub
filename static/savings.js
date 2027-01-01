@@ -42,8 +42,8 @@ function offer(x, toggle) {
 // Who can have an account and what it asks of you, as far as the bank's rates page says.
 const rulesOf = x => [x.who || "No restriction on who can apply was noted", x.least || x.most ? `Balance: ${limits(x)}` : "Minimum balance not stated",
   x.kind === "fixed" ? `Locked in for ${termOf(x)}` : x.kind === "notice" && x.days ? `Give ${x.days} days' notice to withdraw` : null, x.note && (x.own ? raw(x.note) : x.note)].filter(Boolean);
-// Ties your money up for more than six months: by its term, by the notice it needs, or by allowing one withdrawal a year or none.
-const locked = x => x.kind === "fixed" ? x.months > 6 : x.kind === "notice" ? x.days > 180 : x.kind === "easy" && /\bsingle access|\baccess x1\b|\b(one|1|no) withdrawals?\b/i.test(`${x.name} ${x.note || ""}`);
+// Your money has to stay for more than six months: by its term, by the notice it needs, or because the rate is only paid if it does.
+const locked = x => x.kind === "fixed" ? x.months > 6 : x.kind === "notice" ? x.days > 180 : !!x.tied;
 const othersAt = x => x.maker ? [] : S.savings.rows.filter(y => y.bank_id === x.bank_id && !(ui.rateFree && locked(y)) && !y.maker && y.key !== x.key && y.rate != null).sort((p, q) => q.rate - p.rate);
 
 const rateCard = x => h("div", { class: "stack tight" }, h("div", {}, h("b", {}, raw(nameOf(x))), h("div", { class: "soft" }, x.own ? raw(x.name) : x.name)),      // what appears when the mouse rests on a rate
@@ -114,7 +114,7 @@ function savingsPage(tabs) {
     h("section", { class: "card market" }, h("div", { class: "kinds", role: "group", "aria-label": "Type of account" }, TABS.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(ui.rateKind === v), onclick: () => { ui.rateKind = v; render(); } }, ui.rateKind === v && raw("✓ "), t))),
       h("div", { class: "options" }, h("label", { class: "saving" }, "Saving", moneyBox({ value: ui.rateAmount, placeholder: "10,000", oninput: e => { ui.rateAmount = e.target.value; draw(); } })),
         ui.rateKind === "fixed" && select([["", "Any length"], ...terms.map(m => [String(m), termOf({ kind: "fixed", months: m })])], ui.rateTerm, { class: "fit", "aria-label": "Length", onchange: e => { ui.rateTerm = e.target.value; draw(); } }),
-        toggle("rateFree", "No lock-in over 6 months", "Hides accounts that tie your money up for more than 6 months: longer fixed terms, notice of more than 180 days, and easy access accounts that allow one withdrawal a year or none. Accounts that allow two or more withdrawals a year stay."),
+        toggle("rateFree", "No lock-in over 6 months", "Hides accounts where your money has to stay for more than 6 months: longer fixed terms, notice of more than 180 days, and accounts sold as easy access that only pay their full rate if you keep the money in for longer than that."),
         !gov && [toggle("rateSafe", "Very strong banks only", "Safety rating of 8.2 or more out of 10. Banks without a score are left out."),
           toggle("rateUK", "UK banks only", "Leaves out banks owned by a group based outside the UK, such as Santander, TSB, Chase and Marcus. Their UK savings can still be FSCS protected."),
           toggle("rateMajor", "Major banks only", "The groups in the Bank of England's 2025 stress test, which hold about 75% of UK lending: Barclays, HSBC, Lloyds, Nationwide, NatWest and Santander UK, with the banks they own."), toggle("ratePromo", "Promo rates"), toggle("rateBest", "One row per bank", "On: each bank shows its best rate, and selecting it opens its other accounts. Off: every account has its own row.")]),

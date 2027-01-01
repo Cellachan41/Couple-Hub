@@ -66,6 +66,14 @@ class HandedOver(unittest.TestCase):
         self.assertEqual(got, {("fixed", 12, None): 4.55, ("fixed", 24, None): 4.48, ("notice", None, 95): 4.1, ("easy", None, None): 3.6})
 
 
+class TiedAccounts(unittest.TestCase):
+    def test_easy_access_that_needs_the_year_is_marked_and_reaches_the_page(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            app = web.App(d)
+            rows = app.savings([], app.banks())["rows"]
+        self.assertEqual({x["key"] for x in rows if x.get("tied")}, {"harpenden:Online Single Access", "buckinghamshire:Online Single Access Saver"})
+
+
 class SchoolSchedule(unittest.TestCase):
     def test_school_data_is_due_when_you_say_and_sooner_after_a_problem(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:

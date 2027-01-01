@@ -55,6 +55,7 @@ def years(words, *ns, name="{} year fixed"):
 
 
 NEW, OWN = "New customers only", "Existing customers only"
+# tied: sold as easy access, but the rate shown is only paid if the money stays in for more than six months
 BONUS = {"note": "Includes a bonus for the first 12 months.", "promo": True}
 LIMITED = "The rate drops if you make more than the allowed withdrawals."
 PROFIT = "Islamic bank: pays profit, not interest."
@@ -175,7 +176,7 @@ bank("zopa", "https://www.zopa.com/savings/fixed-term-savings", ("6 month fixed"
 bank("zopa", "https://www.zopa.com/savings/interest-rates", ("Access pot", "easy", r"(?<!Limited )Access pots savings AER\* Gross\*\* Access money ~"),
      *[(f"{d} day notice", "notice", rf"(\d\.\d\d?)% \d\.\d\d?% {d} days ?' ?notice", {"days": d}) for d in (7, 31, 95)], least=1, most=250_000)
 bank("monument", "https://www.monument.co/savings/easy-access-savings", ("Easy Access Savings", "easy", r"Our Easy Access rate ~"), least=25_000)
-bank("nottingham", "https://www.thenottingham.com/savings/compare-savings-accounts", ("Triple Access Saver", "easy", r"Triple Access Saver Interest rate gross/tax-free p\.a\./AER\* Conditional bonus rate: ~", {"least": 500, "note": LIMITED}),
+bank("nottingham", "https://www.thenottingham.com/savings/compare-savings-accounts", ("Triple Access Saver", "easy", r"Triple Access Saver Interest rate gross/tax-free p\.a\./AER\* Conditional bonus rate: ~", {"least": 500, "note": "The full rate is paid only if you make no more than three withdrawals in the year to 31 January."}),
      ("Online Easy Access", "easy", r"Online Easy Access Interest rate gross/tax-free p\.a\./AER\* ~", {"least": 10}))
 bank("principality", "https://www.principality.co.uk/home/savings/savings-accounts", ("Online Bonus 5 Access", "easy", r"Online Bonus 5 Access Easy access ~", BONUS), ("Online Easy Access", "easy", r"Online Easy Access Easy access ~"), least=1)
 _G = r" Minimum deposit £[\d.]+ Gross p\.a / AER\* ~"
@@ -223,7 +224,7 @@ bank("vernon", "https://www.thevernon.co.uk/savings/all-savings-accounts/", *[un
 bank("penrith", "https://www.penrithbs.co.uk/savings", *[(f"{d} day notice", "notice", rf"\b{d} Day Notice Account(?: Issue \d+)? ~", {"days": d}) for d in (30, 60, 90)], ("Easy Access E-Saver", "easy", r"Easy Access E-Saver \(Issue \d+\) ~"))
 _P = r" Interest Rate Information.{0,420}?Interest Rate ~"
 bank("harpenden", "https://www.harpendenbs.co.uk/savings", until("2029-01-31", 24, r"\b2 Year Fixed Rate Bond \(Issue \d+\) \S @" + _P) + ({"least": 1_000, "most": 1_000_000},), ("90 day notice", "notice", r"90 Days' Notice \(Issue \d+\)" + _P, {"days": 90, "least": 1_000}),
-     ("Online Single Access", "easy", r"Online Single Access Account \(Issue \d+\)" + _P, {"note": LIMITED}), ("Online Instant Access", "easy", r"Online Instant Access \(Issue \d+\)" + _P), least=100)
+     ("Online Single Access", "easy", r"Online Single Access Account \(Issue \d+\)" + _P, {"tied": True, "note": "Earns the lower rate during the year. The full rate is applied on 31 December, if you made no more than one withdrawal."}), ("Online Instant Access", "easy", r"Online Instant Access \(Issue \d+\)" + _P), least=100)
 _Y = r" Maximum Balance .{0,260}?Interest Rate Open Tool Tip ~"
 bank("hanley", "https://www.thehanley.co.uk/savings/fixed-term-savings", *years(r"\b# Year Fixed Rate Bond \(\w+\)" + _Y, 1, 2, 3, 5), least=1_000, most=300_000)
 bank("hanley", "https://www.thehanley.co.uk/savings/easy-access", ("Dual Access Saver, online", "easy", r"Dual Access Saver Online \(\w+\)" + _Y, {"note": "Limits how often you can take money out."}), least=100, most=300_000)
@@ -238,7 +239,8 @@ bank("beverley", "https://beverleybs.co.uk/savings/1-year-fixed-rate-bond-issue-
 bank("beverley", "https://beverleybs.co.uk/savings/fixed-rate-bond-issue-16/", ("2 year fixed", 24, r"Summary Box Fixed Rate Bond Issue \d+ ~"), least=5_000)
 bank("beverley", "https://beverleybs.co.uk/savings/instant-access/", ("Instant Access", "easy", r"Instant Access Account ~"), least=1)
 bank("beverley", "https://beverleybs.co.uk/savings/30-day-notice-account/", ("30 day notice", "notice", r"Summary Box 30 Day Notice Account ~", {"days": 30}), least=1_000)
-bank("buckinghamshire", "https://www.bucksbs.co.uk/savings/easy-access/", *[(n, "easy", rf"Account Name {n} Interest Rate ~") for n in ("Bucks Easy Access Tracker", "Online Single Access Saver", "Single Access Saver", "Triple Access Saver")])
+bank("buckinghamshire", "https://www.bucksbs.co.uk/savings/easy-access/", ("Online Single Access Saver", "easy", r"Account Name Online Single Access Saver Interest Rate ~", {"tied": True, "least": 10_000, "most": 500_000, "note": "The full rate needs £10,000 kept in for the calendar year and no more than one withdrawal, including closing the account."}),
+     *[(n, "easy", rf"Account Name {n} Interest Rate ~") for n in ("Bucks Easy Access Tracker", "Single Access Saver", "Triple Access Saver")])
 bank("buckinghamshire", "https://www.bucksbs.co.uk/savings/bonds/", until("2029-11-30", 35, r"Bucks Fixed Rate Bond Issue \d+ to 30/11/2029 Interest Rate ~"))
 bank("buckinghamshire", "https://www.bucksbs.co.uk/savings/notice-accounts/", ("195 day notice", "notice", r"Gold 195 Day Notice Interest Rate ~", {"days": 195}), *[(f"{d} day notice", "notice", rf"Chiltern Notice {d} Interest Rate ~", {"days": d}) for d in (30, 90)])
 bank("coutts", "https://www.coutts.com/private-banking/savings/fixed-term-deposit.html", *[(n, m, rf"\b{m} months ~") for n, m in (("3 month fixed", 3), ("6 month fixed", 6), ("9 month fixed", 9), ("1 year fixed", 12))], who=ACCOUNT, least=25_000, most=2_999_999)
@@ -246,7 +248,7 @@ bank("coutts", "https://www.coutts.com/private-banking/savings/private-notice-ac
 _W = {1: "One", 2: "Two", 3: "Three", 5: "Five"}
 bank("dudley", "https://www.dudleybuildingsociety.co.uk/savings/personal-savings/bonds/", *[(f"{n} year fixed", n * 12, rf"Account Name {w} Year Fixed Rate Bond Online Issue \d+ - \d+ Interest Rate ~") for n, w in _W.items()],
      ("18 month fixed", 18, r"Account Name 18 Month Fixed Rate Bond Online Issue \d+ - \d+ Interest Rate ~"), least=1_000, most=1_000_000)
-bank("dudley", "https://www.dudleybuildingsociety.co.uk/savings/personal-savings/instant-access/", ("The Access Saver", "easy", r"The Access Saver - \d+ Interest Rate ~", {"note": "Lasts one year.", "most": 1_000_000}), ("Easy Access Saver, online", "easy", r"Easy Access Saver Online Issue \d+ - \d+ Interest Rate ~"),
+bank("dudley", "https://www.dudleybuildingsociety.co.uk/savings/personal-savings/instant-access/", ("The Access Saver", "easy", r"The Access Saver - \d+ Interest Rate ~", {"note": "Lasts one year. You can take money out, but not close the account early.", "most": 1_000_000}), ("Easy Access Saver, online", "easy", r"Easy Access Saver Online Issue \d+ - \d+ Interest Rate ~"),
      ("Branch Instant Access Saver", "easy", r"Branch Instant Access Saver - \d+ Interest Rate ~"), least=1_000, most=500_000)
 for _u, _a in (("fixed-rate-bond-online-until-31-01-29", until("2029-01-31", 24, r"online\. Rate ~") + ({"least": 1, "most": 250_000},)), ("instant-access-savings-account-3", ("Instant Access", "easy", r"by post\. Rate ~", {"least": 10, "most": 180_000})),
                ("180-day-notice-online-issue-2-2-3-2", ("180 day notice", "notice", r"online\. Rate ~", {"days": 180, "least": 5_000, "most": 250_000})), ("90-day-notice-online-issue-2-4-2", ("90 day notice", "notice", r"online\. Rate ~", {"days": 90, "least": 5_000, "most": 250_000}))):
