@@ -51,7 +51,7 @@ PRESS = ("Sunday Times Parent Power", "Telegraph", "Good Schools Guide", "Tatler
 MAX_BODY = 60_000_000
 METRICS = ("cet1", "leverage", "lcr", "nsfr")
 TYPES = {"bank", "society", "treasury", "mmf", "bond", "other"}
-DEFAULTS = {"name_a": "Partner 1", "name_b": "Partner 2", "pot": 0, "every_days": 7,
+DEFAULTS = {"name_a": "Partner 1", "name_b": "Partner 2", "pot": 0, "every_days": 7, "schools_days": 30,
             "sharing": False, "repo": "", "branch": "main"}
 
 mimetypes.add_type("text/javascript", ".mjs")   # Windows does not know this one
@@ -437,7 +437,7 @@ class App:
 
     def homes(self):
         return {"places": self.store.items("place"), "shortlist": self.store.items("school"), "travel": self.store.get("travel", {}),
-                "busy": self.homes_busy, "error": self.homes_error, "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state"),
+                "busy": self.homes_busy, "error": self.homes_error, "checked": self.store.get("schools_refresh"), "as_of": self.schools()["as_of"], "version": self.schools()["version"], "ofsted_as_of": self.schools()["ofsted"].get("state"),
                 "isc": {k: sorted(v) for k, v in self.store.get("isc", {}).items()}, "weights": self.weights(), "weights_start": WEIGHTS, "press": PRESS,
                 "fees": {k: f for k, f in self.store.get("fees", {}).items() if f.get("v") == fees.READER}, "reports": self.store.items("report")}
 
@@ -533,9 +533,11 @@ class App:
                 problems.append(f"{name}: {e}")
         return {"loaded": loaded, "missing": missing, "problems": problems}
 
-    def refresh_schools(self):
+    def refresh_schools(self, quiet=False):
+        """quiet: a scheduled run. Problems are listed in Settings and do not put a notice on the Homes page."""
         if not self.listing.acquire(blocking=False):
             return
+        wrong = None
         try:
             self.homes_error = None
             self.homes_say("Downloading the school register. This can take a few minutes")
@@ -545,18 +547,36 @@ class App:
             more, problems = performance.build(got["schools"], self._performance, self.homes_say)
             self.keep("performance.json", more)
             if problems:
-                self.homes_error = "Some school information was not updated, so the earlier version was kept. " + "; ".join(problems)
+                wrong = "Some school information was not updated, so the earlier version was kept. " + "; ".join(problems)
             with self.school_lock:
                 self._schools = None
+            for x in self.store.items("school"):
+                if x["status"] != "out":
+                    self.homes_say("Checking fees at your schools")
+                    try:
+                        self.find_fees(x["urn"])        # asks each school at most once a month
+                    except Exception:
+                        pass            # the last fees stay
         except Exception as e:
-            self.homes_error = f"The school list was not updated: {str(e)[:160]}"
+            wrong = f"The school list was not updated: {str(e)[:160]}"
         finally:
+            self.store.set("schools_refresh", {"at": date.today().isoformat(), "problem": wrong})
+            if not quiet:
+                self.homes_error = wrong
             self.homes_busy = None
             self.store.rev += 1
             self.listing.release()
 
     def start_refresh(self):
         threading.Thread(target=self.refresh, daemon=True).start()
+
+    def schools_due(self):
+        """True when the school data is older than you asked for. After a problem it tries again in three days."""
+        every, last = self.settings()["schools_days"], self.store.get("schools_refresh")
+        if not every:
+            return False
+        age = (date.today() - date.fromisoformat(last["at"] if last else self.schools()["as_of"])).days
+        return age >= (min(3, every) if last and last["problem"] else every)
 
     def schedule(self):
         """Checks every ten minutes whether a refresh is due."""
@@ -566,6 +586,11 @@ class App:
                 last = (self.store.get("refresh") or {}).get("at")
                 if every and (not last or datetime.now() - datetime.fromisoformat(last) >= timedelta(days=every)):
                     self.refresh()
+            except Exception:
+                traceback.print_exc()
+            try:
+                if self.schools_due():
+                    self.refresh_schools(quiet=True)
             except Exception:
                 traceback.print_exc()
             time.sleep(600)
@@ -727,6 +752,8 @@ class App:
             s["weights"] = {k: int(number(d["weights"].get(k, w), 0, 100, "The weight", w)) for k, w in WEIGHTS.items()} | {"since": "1.10"}
         if "every_days" in d:
             s["every_days"] = choice(d["every_days"], (0, 1, 7, 30), 7)
+        if "schools_days" in d:
+            s["schools_days"] = choice(d["schools_days"], (0, 7, 30, 90), 30)
         if set(d) & {"sharing", "pin", "repo", "branch"}:
             if not local:
                 raise Bad("Change this on the computer that runs the app")

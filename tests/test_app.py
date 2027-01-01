@@ -11,7 +11,7 @@ import unittest
 import urllib.error
 import urllib.request
 import zipfile
-from datetime import date
+from datetime import date, timedelta
 from collections import Counter
 from pathlib import Path
 from unittest import mock
@@ -64,6 +64,22 @@ class HandedOver(unittest.TestCase):
         words = "Savings\n1 Year Fixed Bond\n4.55% AER\n2 Year Fixed Bond\nGross 4.40%\n4.48%\n95 Day Notice Account\n4.10% AER\nEasy Access\n3.60%\nBase rate 3.75%\nPersonal loan 6.9% APR"
         got = {(r["kind"], r["months"], r["days"]): r["rate"] for r in missing.find_rates(words)}
         self.assertEqual(got, {("fixed", 12, None): 4.55, ("fixed", 24, None): 4.48, ("notice", None, 95): 4.1, ("easy", None, None): 3.6})
+
+
+class SchoolSchedule(unittest.TestCase):
+    def test_school_data_is_due_when_you_say_and_sooner_after_a_problem(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+            app = web.App(d)
+            ago = lambda n: (date.today() - timedelta(days=n)).isoformat()
+            for days, last, due in ((30, (29, None), False), (30, (30, None), True), (30, (2, "x"), False), (30, (3, "x"), True), (0, (400, None), False), (90, (40, None), False)):
+                app.save_settings({"schools_days": days}, True)
+                app.store.set("schools_refresh", {"at": ago(last[0]), "problem": last[1]})
+                self.assertEqual(app.schools_due(), due, (days, last))
+            with mock.patch.object(web.schools, "download", side_effect=ValueError("offline")):
+                app.refresh_schools(quiet=True)
+            self.assertIn("offline", app.store.get("schools_refresh")["problem"])
+            self.assertIsNone(app.homes_error)
+            self.assertFalse(app.homes_busy)
 
 
 class NewestReport(unittest.TestCase):
