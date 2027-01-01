@@ -421,7 +421,7 @@ function banks() {
       h("tbody", {}, list.map(b => h("tr", { class: "click", onclick: () => bankDialog(b.id) },
         h("td", {}, h("button", { class: "linkish" }, b.name), h("div", { class: "soft small" }, b.brands.length ? "Also " + b.brands.slice(0, 3).join(", ") + (b.brands.length > 3 ? "…" : "") : TYPE[b.type])),
         h("td", {}, chip(b.result.score, b.result.score == null ? "Not enough data to score fairly" : b.result.band),
-          b.result.score != null && b.result.confidence < 75 && b.type !== "treasury" && [" ", h("span", { class: "tag", "data-tip": "Scored on its credit rating only. No capital or liquidity figures found yet." }, "Partial")]),
+          b.result.score != null && b.result.confidence < 75 && b.type !== "treasury" && [" ", h("span", { class: "tag", "data-tip": b.result.cut ? `Scored on its credit rating only, so ${b.result.cut} points lower. No capital or liquidity figures found yet.` : "Scored on only some of the measures." }, "Partial")]),
         METRICS.map(m => h("td", { class: "num right" }, b.metrics?.[m[0]] != null ? fmt(b.metrics[m[0]]) : h("span", { class: "soft" }, "–"))),
         h("td", { class: "small" }, ratingText(b)), h("td", { class: "small soft num" }, b.metrics ? b.metrics.as_of ? nice(b.metrics.as_of) : "Undated" : "–"))))) : h("p", { class: "soft" }, "No banks match."));
   };
@@ -446,6 +446,7 @@ function howItWorks() {
       h("li", {}, `Many smaller banks have never paid for a credit rating. They get ${r.unrated} out of 10 for that measure and cannot score above ${r.ceiling} overall, because high ratios alone do not show how a small lender copes in a crisis.`),
       h("li", {}, "For a bank with a credit rating, the ratios move the score by at most 1 point either way, because agencies also weigh size and support. If any ratio is close to its legal minimum, the score can fall freely."),
       h("li", {}, "Missing measures are left out and the rest reweighted. With too little data, there is no score."),
+      h("li", {}, `A bank with a credit rating but no ratios loses ${r.cut} points, because there is less evidence behind its score.`),
       h("li", {}, `For your overall safety, money inside the FSCS limit counts as ${r.fscs_points} and temporary high balance cover as ${r.thb_points}, because it needs evidence and can take about three months to pay out. Unprotected money takes the bank's own rating, minus up to ${r.concentration} points the more of it sits in one place.`),
       h("li", {}, "Share prices and regulator news are shown but not scored, since most building societies and app banks have no shares.")),
     h("p", { class: "soft small" }, "The weights and cut-offs are this app's own judgement, not an official rating or financial advice."))));
@@ -462,6 +463,7 @@ function bankDialog(id) {
     h("div", { class: "row between", style: { "flex-wrap": "nowrap", "align-items": "start" } }, h("div", {}, h("h2", {}, b.name), h("div", { class: "soft small" }, [b.legal !== b.name && b.legal, b.parent && "part of " + b.parent, b.frn && "FCA number " + b.frn].filter(Boolean).join(" · "))),
       h("button", { class: "btn", onclick: closeDialog }, "Close")),
     h("div", { class: "row" }, chip(r.score), h("b", {}, r.band), r.score != null && r.confidence < 100 && h("span", { class: "tag warn" }, `Based on ${r.confidence}% of the measures`), manual && h("span", { class: "tag" }, "Includes your own figures")),
+    r.cut && h("p", { class: "soft small" }, `Lowered by ${r.cut} points because only its credit rating is available.`),
     r.ceiling && h("p", { class: "soft small" }, `Held at ${r.ceiling} because ${Object.keys(rt?.ratings || {}).length ? "of its credit rating" : "it has no credit rating"}. Its ratios alone would score higher.`),
     r.floor && h("p", { class: "soft small" }, `Held up at ${r.floor} by its credit rating. Its ratios alone would score lower.`),
     b.brands.length > 0 && h("p", {}, "Shares one FSCS limit with: ", b.brands.join(", ")),

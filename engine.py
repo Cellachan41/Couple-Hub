@@ -34,6 +34,7 @@ UNRATED_POINTS = 4.0          # no agency covers it: a small mark down, not a fa
 UNRATED_CEILING = 6.5         # and strong ratios alone cannot lift it above this
 RATING_HEADROOM = 1.0         # ratios move a rated bank at most 1 point either way from its credit rating
 WARNING_LEVEL = 3.0           # ...but if any ratio scores below this, there is no floor
+RATING_ONLY_CUT = 0.5         # taken off a bank scored on its credit rating alone, with no ratios to back it up
 UNKNOWN_SCORE = 4.0           # used in portfolio sums when a bank has too little data to score
 FSCS_POINTS = 9.5             # money inside the FSCS limit, normally repaid within 7 working days
 THB_POINTS = 8.5              # temporary cover needs evidence and can take about 3 months
@@ -82,7 +83,7 @@ def score_bank(facts):
     weights = {"rating": 100} if rating_only else WEIGHTS
     have = sum(weights[k] for k in parts)
     result = {"parts": {k: round(v, 1) for k, v in parts.items()}, "weights": weights,
-              "confidence": have, "ceiling": None, "floor": None, "score": None}
+              "confidence": have, "cut": None, "ceiling": None, "floor": None, "score": None}
     ratios = [k for k in parts if k != "rating"]
     # A score needs a real rating, or an "unrated" finding backed by at least two ratios.
     if not have or (not rated and len(ratios) < 2):
@@ -99,6 +100,9 @@ def score_bank(facts):
         floor = parts["rating"] - RATING_HEADROOM
     if raw < floor:
         result["floor"] = round(floor, 1)
+    if not rating_only and not ratios:
+        result["cut"] = RATING_ONLY_CUT
+        raw, floor = raw - RATING_ONLY_CUT, 1.0
     result["score"] = round(max(1, floor, min(10, raw, ceiling)), 1)
     result["band"] = band(result["score"])
     return result

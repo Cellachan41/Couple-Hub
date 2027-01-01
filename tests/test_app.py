@@ -138,6 +138,12 @@ class Scores(unittest.TestCase):
         self.assertEqual(engine.score_bank(big)["score"], 8.0)
         self.assertLess(engine.score_bank({**big, "lcr": 101})["score"], 7)
 
+    def test_rating_alone_scores_a_little_lower(self):
+        alone = {"ratings": {"S&P": "A"}}
+        self.assertEqual((engine.score_bank(alone)["score"], engine.score_bank(alone)["cut"]), (7.5, 0.5))
+        self.assertEqual(engine.score_bank({**alone, "lcr": 160})["score"], 8.0)                       # any ratio at all and there is no cut
+        self.assertEqual(engine.score_bank({**alone, "type": "treasury"})["score"], 8.0)               # these never publish ratios
+
     def test_too_little_data(self):
         self.assertIsNone(engine.score_bank({"unrated": True})["score"])
         self.assertIsNone(engine.score_bank({"cet1": 15})["score"])

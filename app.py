@@ -182,7 +182,7 @@ class App:
             "windows": sys.platform == "win32",
             "rules": {"limit": engine.FSCS_LIMIT, "thb": engine.THB_LIMIT, "weights": engine.WEIGHTS,
                       "names": engine.METRIC_NAMES, "scales": engine.SCALES, "unrated": engine.UNRATED_POINTS,
-                      "ceiling": engine.UNRATED_CEILING, "fscs_points": engine.FSCS_POINTS,
+                      "ceiling": engine.UNRATED_CEILING, "cut": engine.RATING_ONLY_CUT, "fscs_points": engine.FSCS_POINTS,
                       "thb_points": engine.THB_POINTS, "concentration": engine.CONCENTRATION},
         }
 
