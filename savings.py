@@ -230,6 +230,64 @@ bank("newbury", "https://www.newbury.co.uk/savings/products/", *[until(d, m, r"F
      *[(f"{d} day notice", "notice", rf"about 'Access {d}' £[\d,]+\+ ~", {"days": d, "least": n}) for d, n in ((90, 1_000), (180, 10_000))])
 bank("teachers", "https://www.teachersbs.co.uk/savings/savings-for-everyone", ("Easy Access Savings for Everyone", "easy", r"(\d\.\d\d?)% Gross p\.a\./AER Variable Easy Access Savings for Everyone"), least=100, most=100_000)
 
+RANGE = "The bank gives a range of rates. This is the lowest in it."
+bank("aib-ni", "https://aibni.co.uk/our-products/savings-and-deposits/interest-rates", ("6 month fixed", 6, r"\b6 month term rate [\d.]+% ~"), ("1 year fixed", 12, r"\b12 month term rate [\d.]+% ~"), ("2 year fixed", 24, r"\b24 month term rate [\d.]+% ~"), least=5_000, most=1_000_000)
+bank("beverley", "https://beverleybs.co.uk/savings/1-year-fixed-rate-bond-issue-1/", ("1 year fixed", 12, r"One Year Fixed Rate Bond Issue \d+ ~"))
+bank("beverley", "https://beverleybs.co.uk/savings/fixed-rate-bond-issue-16/", ("2 year fixed", 24, r"Summary Box Fixed Rate Bond Issue \d+ ~"), least=5_000)
+bank("beverley", "https://beverleybs.co.uk/savings/instant-access/", ("Instant Access", "easy", r"Instant Access Account ~"), least=1)
+bank("beverley", "https://beverleybs.co.uk/savings/30-day-notice-account/", ("30 day notice", "notice", r"Summary Box 30 Day Notice Account ~", {"days": 30}), least=1_000)
+bank("buckinghamshire", "https://www.bucksbs.co.uk/savings/easy-access/", *[(n, "easy", rf"Account Name {n} Interest Rate ~") for n in ("Bucks Easy Access Tracker", "Online Single Access Saver", "Single Access Saver", "Triple Access Saver")])
+bank("buckinghamshire", "https://www.bucksbs.co.uk/savings/bonds/", until("2029-11-30", 35, r"Bucks Fixed Rate Bond Issue \d+ to 30/11/2029 Interest Rate ~"))
+bank("buckinghamshire", "https://www.bucksbs.co.uk/savings/notice-accounts/", ("195 day notice", "notice", r"Gold 195 Day Notice Interest Rate ~", {"days": 195}), *[(f"{d} day notice", "notice", rf"Chiltern Notice {d} Interest Rate ~", {"days": d}) for d in (30, 90)])
+bank("coutts", "https://www.coutts.com/private-banking/savings/fixed-term-deposit.html", *[(n, m, rf"\b{m} months ~") for n, m in (("3 month fixed", 3), ("6 month fixed", 6), ("9 month fixed", 9), ("1 year fixed", 12))], who=ACCOUNT, least=25_000, most=2_999_999)
+bank("coutts", "https://www.coutts.com/private-banking/savings/private-notice-account.html", *[(f"{d} day notice", "notice", rf"{d} Day Notice AER p\.a\. \(variable\) Gross rate p\.a\. \(variable\) £1 – £2,999,999 ~", {"days": d}) for d in (35, 60, 95)], who=ACCOUNT, least=1, most=2_999_999)
+_W = {1: "One", 2: "Two", 3: "Three", 5: "Five"}
+bank("dudley", "https://www.dudleybuildingsociety.co.uk/savings/personal-savings/bonds/", *[(f"{n} year fixed", n * 12, rf"Account Name {w} Year Fixed Rate Bond Online Issue \d+ - \d+ Interest Rate ~") for n, w in _W.items()],
+     ("18 month fixed", 18, r"Account Name 18 Month Fixed Rate Bond Online Issue \d+ - \d+ Interest Rate ~"), least=1_000, most=1_000_000)
+bank("dudley", "https://www.dudleybuildingsociety.co.uk/savings/personal-savings/instant-access/", ("The Access Saver", "easy", r"The Access Saver - \d+ Interest Rate ~", {"note": "Lasts one year.", "most": 1_000_000}), ("Easy Access Saver, online", "easy", r"Easy Access Saver Online Issue \d+ - \d+ Interest Rate ~"),
+     ("Branch Instant Access Saver", "easy", r"Branch Instant Access Saver - \d+ Interest Rate ~"), least=1_000, most=500_000)
+for _u, _a in (("fixed-rate-bond-online-until-31-01-29", until("2029-01-31", 24, r"online\. Rate ~") + ({"least": 1, "most": 250_000},)), ("instant-access-savings-account-3", ("Instant Access", "easy", r"by post\. Rate ~", {"least": 10, "most": 180_000})),
+               ("180-day-notice-online-issue-2-2-3-2", ("180 day notice", "notice", r"online\. Rate ~", {"days": 180, "least": 5_000, "most": 250_000})), ("90-day-notice-online-issue-2-4-2", ("90 day notice", "notice", r"online\. Rate ~", {"days": 90, "least": 5_000, "most": 250_000}))):
+    bank("earl-shilton", f"https://www.esbs.co.uk/{_u}/", _a)
+bank("kroo", "https://www.kroo.com/", ("Current account", "easy", r"Open a free current account ~", {**BONUS, "who": NEW}), most=500_000)
+_L = r" Rate .{0,140}?variable or fixed\. ~"
+bank("loughborough", "https://www.theloughborough.co.uk/savings/all-savings/", ("Access x1", "easy", r"Easy access Access x1" + _L, {"note": "One withdrawal a year."}), ("Access x3", "easy", r"Easy access Access x3" + _L, {"note": "Three withdrawals a year."}), ("Instant Access", "easy", r"Easy access Instant Access" + _L, {"least": 10}), least=1_000)
+_M = r" Interest Rate \(AER 1 /Gross 2 \) ~"
+bank("mansfield", "https://www.mansfieldbs.co.uk/view-all-savings/", *[until(d, m, r"Product Fixed Rate Bond until # \(\w+ issue\) Account Levels £500 \+" + _M) for d, m in (("2027-12-15", 12), ("2028-12-13", 24))],
+     ("Triple Access Bonus Saver", "easy", r"Triple Access Bonus Saver \(\w+ issue\) Account Levels £1" + _M, {**BONUS, "least": 1}), least=500)
+_R = r" £[\d,]+ (\d\.\d\d?)% gross p\.a\./AER"
+bank("marsden", "https://www.themarsden.co.uk/savings/all-savings-rates", *[until(d, m, r"Fixed Rate Bond \(Issue \d+\) No withdrawals, early closure or further deposits prior to maturity" + _R + r" fixed Rate shown from £5,000\. Maturity on #") for d, m in (("2027-12-31", 12), ("2028-12-31", 24), ("2031-11-30", 59))],
+     ("120 day notice", "notice", r"Branch Saver 120 \(Issue \d+\) 120 days' notice" + _R, {"days": 120, "least": 1_000}), ("Branch Saver", "easy", r"Branch Saver \(Issue \d+\) Easy access" + _R, {"least": 10_000}), least=5_000)
+_X = r" Effective from: \d+ \w+ \d{4} Balance Interest Paid Gross Interest % AER ?% £[\d,]+\+ (?:Annually|Monthly) [\d.]+ (\d\.\d\d)"
+bank("melton", "https://www.themelton.co.uk/savings_information/current-interest-rates/", *[until(d, m, r"Fixed Rate Issue \d+ to # – \w+ interest – add interest to account – \w+" + _X) for d, m in (("2028-04-19", 15), ("2029-02-21", 25), ("2030-02-20", 37))],
+     *[(n, "easy", n + _X, {"least": 1, **x}) for n, x in (("Single Access Saver", {"note": "One withdrawal a year."}), ("Double Access Saver", {"note": TWO}), ("Instant Access Share", {}))],
+     ("180 day notice", "notice", r"180 Day Notice Account" + _X, {"days": 180, "least": 500}), ("90 day notice", "notice", r"90 Day Notice Issue \d+ \(Annual Interest\)" + _X, {"days": 90, "least": 100}), least=1_000)
+bank("family", "https://familybuildingsociety.co.uk/savings/compare-savings-accounts", *years(r"\b# Year Fixed Rate Bond \(\d+\) Compare ~", 1, 2, 3, 5), least=1_000, note=RANGE)
+bank("family", "https://familybuildingsociety.co.uk/savings/compare-savings-accounts", ("Online Saver", "easy", r"details Online Saver \(\d+\) Compare ~", {"least": 100}), ("Market Tracker Saver", "easy", r"Market Tracker Saver \(\d+\) Compare ~", {"least": 1}),
+     ("35 day notice", "notice", r"35 Day Notice Saver \(\d+\) Compare ~", {"days": 35, "least": 1_000, "note": TIERS}))
+bank("reliance", "https://www.reliancebankltd.com/personal-banking/personal-fixed-term-deposit-accounts", ("3 month fixed", 3, r"Fixed Term 3 Months Interest Rate ~"), ("6 month fixed", 6, r"Fixed Term 6 Months Interest Rate ~"), ("1 year fixed", 12, r"Fixed Term 1 Year Interest Rate ~"),
+     ("2 year fixed", 24, r"Fixed Term 2 Years Interest Rate ~"), least=1_000, most=500_000)
+bank("reliance", "https://www.reliancebankltd.com/personal-banking/instant-access-personal-savings-account", ("Instant Access", "easy", r"Applicable Interest Rate\? ~"))
+bank("reliance", "https://www.reliancebankltd.com/personal-banking/90-day-notice-personal-savings-account", ("90 day notice", "notice", r"Applicable interest rate\? ~", {"days": 90}), least=1, most=500_000)
+bank("reliance", "https://www.reliancebankltd.com/personal-banking/35-day-personal-notice-account", ("35 day notice", "notice", r"Applicable interest rate\? ~", {"days": 35}), least=1, most=500_000)
+bank("swansea", "https://www.swansea-bs.co.uk/savings/range-savings-products", ("Online Instant Access Saver", "easy", r"Online Instant Access Saver £1 £1 ~"), ("90 day notice, online", "notice", r"Online 90 Day Notice £1 £1 GROSS = [\d.]+% AER = ~", {"days": 90}),
+     ("Instant Access Saver, branch", "easy", r"(?<!Online )Instant Access Saver £1 £1 ~"), ("90 day notice, branch", "notice", r"(?<!Online )90 Day Notice £1 £1 GROSS = [\d.]+% AER = ~", {"days": 90}), least=1, who="New customers must live in Wales")
+_Q = r".{0,420}?compounded once each year\. ~"
+bank("tipton", "https://www.thetipton.co.uk/savings/current-savings-rates/fixed-rate-savings/", *[until(d, m, r"Fixed Rate Bond until @ No withdrawals" + _Q) for d, m in (("2028-01-31", 12), ("2029-01-31", 24), ("2030-01-31", 36), ("2032-01-31", 60))], least=1_000)
+bank("tipton", "https://www.thetipton.co.uk/savings/current-savings-rates/easy-access-savings/", ("Double Access Saver", "easy", r"Double Access Saver \(issue \d+\)" + _Q, {"least": 1_000, "note": TWO}), ("Easy Access", "easy", r"Easy Access \(issue \d+\)" + _Q, {"least": 100, "note": TIERS}))
+bank("weatherbys", "https://www.weatherbys.bank/private-banking/deposit-accounts/", ("6 month fixed", 6, r"\b6 Month Fixed Term Deposit Account More information Product overview ~"), *years(r"\b# Year Fixed Term Deposit Account More information Product overview ~", 1, 2, 3, 5), least=50_000, most=2_000_000)
+
+_T = r" - Matures .{0,45}?£5,000\+ ~"
+bank("cater-allen", "https://www.caterallen.co.uk/accounts/personal-banking/fixed-term-deposit-account", *[(n, m, rf"\b{m} months" + _T) for n, m in (("3 month fixed", 3), ("6 month fixed", 6), ("9 month fixed", 9), ("1 year fixed", 12), ("2 year fixed", 24))], least=5_000)
+bank("cater-allen", "https://www.caterallen.co.uk/accounts/personal-banking/personal-notice-35-account", ("35 day notice", "notice", r"AER % p\.a\. £0\+ [\d.]+% ~", {"days": 35}))
+_C = r" Fixed Rate Account \| Personal Savings ~"
+bank("charity-bank", "https://www.charitybank.org/savings/personal-fixed-rate-accounts/", ("9 month fixed", 9, r"Ethical 9-Month" + _C), *[(f"{n} year fixed", n * 12, rf"Ethical {n}-Year" + _C) for n in (1, 2, 3, 5)], least=5_000)
+bank("charity-bank", "https://www.charitybank.org/savings/personal-notice-accounts/", *[(f"{d} day notice", "notice", rf"Ethical {d}-Day Notice Account \| Personal Savings [\d.]+% / ~", {"days": d, "note": TIERS}) for d in (33, 93)], least=250)
+bank("charity-bank", "https://www.charitybank.org/savings/ethical-easy-access-account-personal-savings-2/", ("Easy Access", "easy", r"Managed Rate Easy Access £5,000 - £500,000 [\d.]+% / ~"), least=5_000, most=500_000)
+bank("market-harborough", "https://mhbs.co.uk/savings/fixed-term-bond-accounts/", until("2029-04-03", 27, r"Fixed Term Bond \d+ \(@\) ~"), least=5_000, most=500_000)
+bank("market-harborough", "https://mhbs.co.uk/notice-account/", ("90 day notice", "notice", r"90 Day Notice Account \(annual\) ~", {"days": 90}), ("60 day notice", "notice", r"60 Day Notice Account ~", {"days": 60}), ("75 day notice", "notice", r"75 Day Notice Account – Issue \d+ ~", {"days": 75}), ("30 day notice", "notice", r"30 Day Notice Account ~", {"days": 30, "least": 1, "most": 5_000}),
+     *[(f"{d} day notice", "notice", rf"{d} Day Notice Account [\d.]+/(\d\.\d\d?)%", {"days": d, "least": 5_000}) for d in (130, 145, 160)], least=1_000, most=500_000)
+
 # NS&I. "pays" says how the return works: fixed and variable are interest that is always paid, prize is a lottery, profit is an Islamic bank's expected profit.
 _N = "https://www.nsandi.com/products"
 bank("nsandi", _N, ("Premium Bonds", "easy", r"Premium Bonds (\d\.\d\d?)% annual prize", {"pays": "prize", "least": 25, "most": 50_000}),
