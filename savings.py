@@ -78,7 +78,7 @@ bank("close-brothers", "https://www.closesavings.co.uk/personal/savings-accounts
 bank("close-brothers", "https://www.closesavings.co.uk/personal/savings-accounts/easy-access-account", ("Easy Access Account", "easy", r"Easy Access Account Easy Access ~", {"least": 10_000}))
 bank("close-brothers", "https://www.closesavings.co.uk/personal/savings-accounts/notice-account", ("95 day notice", "notice", r"95 Day Notice Account ~", {"days": 95, "least": 10_000}))
 bank("chase", "https://www.chase.co.uk/gb/en/product/chase-saver-account/",
-     ("Chase Saver", "easy", r"It['’]ll give you ~", {"who": "Needs their current account", "note": "New customers may get a boost, which is not counted here."}))
+     ("Chase Saver", "easy", r"It['’]ll give you ~", {"who": "Needs their current account", "note": "New customers can get a higher rate, listed separately."}))
 bank("metro", "https://www.metrobankonline.co.uk/savings/products/fixed-term-savings/", ("1 year fixed", 12, r"\b1 year Fixed Term Savings account Annual ~"),
      ("18 month fixed", 18, r"\b18 month Fixed Term Savings account Annual ~"), ("3 year fixed", 36, r"\b3 years Fixed Term Savings account Annual ~"))
 bank("metro", "https://www.metrobankonline.co.uk/savings/products/instant-access-savings/", ("Instant Access Savings", "easy", r"Make your money grow with ~"))
@@ -127,9 +127,9 @@ bank("shawbrook", "https://www.shawbrook.co.uk/savings/", ("9 month fixed", 9, r
 _A = r" Fixed Saver Monthly interest Access to funds only at end of term Min deposit £[\d.]+ AER †† Fixed ~"
 bank("atom", "https://www.atombank.co.uk/savings/", ("6 month fixed", 6, r"\b6 Month" + _A), ("9 month fixed", 9, r"\b9 Month" + _A), *years(r"\b# Year" + _A, 1, 2, 3, 5),
      ("Instant Saver Reward", "easy", r"Reward rate ~", {"note": "The rate drops in any month you take money out.", "least": None}), least=50)
-bank("zopa", "https://www.zopa.com/savings", ("Limited Access pot", "easy", r"existing savings customer, you['’]ll earn ~", {"note": "Three withdrawals a year. New customers may get a bonus, which is not counted here."}))
+bank("zopa", "https://www.zopa.com/savings", ("Limited Access pot", "easy", r"existing savings customer, you['’]ll earn ~", {"note": "Three withdrawals a year. New customers can get a higher rate, listed separately."}))
 bank("oaknorth", "https://oaknorth.co.uk/personal-savings/fixed-term/", *[(f"{m} month fixed", m, rf"Fixed Term {m} months Term ~") for m in (6, 9, 12, 15, 18, 24)], least=1)
-bank("oaknorth", "https://oaknorth.co.uk/personal-savings/", ("Easy Access Tracker", "easy", r"Easy Access Tracker Next business day access Term ~", {"note": "New customers may get a boost, which is not counted here."}))
+bank("oaknorth", "https://oaknorth.co.uk/personal-savings/", ("Easy Access Tracker", "easy", r"Easy Access Tracker Next business day access Term ~", {"note": "New customers can get a higher rate, listed separately."}))
 bank("starling", "https://www.starlingbank.com/savings/", ("Easy Saver", "easy", r"Easy Saver Withdraw anytime\. ~", {"who": "Needs their current account"}))
 bank("monzo", "https://monzo.com/savings", ("Instant Access pot", "easy", r"Instant Access Savings Pot ~"), ("2 year fixed", 24, r"Fixed Rate Savings Pot (\d\.\d\d?)% AER \(fixed\), 2 years"), who="Needs their current account")
 bank("kent-reliance", "https://www.kentreliance.co.uk/savings", ("6 month fixed", 6, r"\b6 Month Fixed Rate Bond - Issue \d+ ~"), ("9 month fixed", 9, r"\b9 Month Fixed Rate Bond - Issue \d+ ~"),
@@ -304,6 +304,23 @@ bank("nsandi", _N, *years(r"Guaranteed Growth Bonds .{0,220}?(\d\.\d\d?)% gross/
 bank("nsandi", _N, *years(r"Guaranteed Income Bonds .{0,260}?(\d\.\d\d?)% AER, #-year fixed", 1, 2, 3, 5, name="Guaranteed Income Bond, {} year"), least=500, most=1_000_000, note="Pays interest every month.")
 bank("nsandi", _N, ("Green Savings Bond, 3 year", 36, r"Green Savings Bonds (\d\.\d\d?)% gross/AER 3-year", {"least": 100, "most": 100_000}))
 # Treasury bills are sold at weekly auctions, and the official site does not allow automated reading, so this one is always entered by hand.
+# Higher rates for new customers or for a limited time, and accounts that banks keep on separate pages.
+bank("chase", "https://www.chase.co.uk/gb/en/saver-boosted", ("Chase Saver, 12 month boost", "easy", r"Boost your savings with ~", {"promo": True, "who": NEW, "most": 1_000_000, "note": "Includes a boost for the first 12 months. Needs their current account, and has to be opened in your first 31 days as a customer."}))
+bank("zopa", "https://www.zopa.com/savings", ("Limited Access pot, 12 month bonus", "easy", r"Earn ~ AER with our new Limited Access pot", {"promo": True, "who": NEW, "most": 50_000, "note": "Includes a bonus for the first 12 months, on the first £50,000. Three withdrawals a year."}))
+bank("oaknorth", "https://oaknorth.co.uk/personal-savings/", ("Easy Access Tracker, 3 month boost", "easy", r"Easy Access Tracker Next business day access Term [\d.]+%? / ~", {"promo": True, "who": "New to this account only", "least": 1, "note": "Includes a boost for the first 3 months only."}))
+bank("monument", "https://www.monument.co/savings/welcome-saver", ("Welcome Saver", "easy", r"New clients can earn ~", {"promo": True, "who": NEW, "note": "Lasts 12 months, then becomes their Easy Access Tracker. Has to be opened within 14 days of joining."}), least=25_000)
+bank("monument", "https://www.monument.co/savings/limited-access-saver", ("Limited Access Saver", "easy", r"Our rate ~", {"note": "Three withdrawals a year."}), least=25_000)
+bank("marcus", "https://www.marcus.co.uk/uk/en/savings/reward-saver", ("Reward Saver", "easy", r"A higher rate when you don['’]t\. ~", {"note": MONTHLY}))
+bank("nationwide", "https://www.nationwide.co.uk/savings/compare-savings-accounts-and-isas", ("30 month fixed, members only", 30, r"30 Month Member Exclusive Online Bond For a limited time, .{0,160}?save up to £10,000\. ~", {"who": OWN, "least": 1, "most": 10_000, "note": "For a limited time. Needs a qualifying account with them."}))
+bank("santander", "https://www.santander.co.uk/personal/savings-and-investments/savings", ("Edge saver, up to £4,000", "easy", r"Explorer current account customers ~", {**BONUS, "who": "Needs their Edge current account", "least": 1, "most": 4_000, "note": "Includes a bonus for the first 12 months. Nothing is paid on money above £4,000."}))
+bank("suffolk", "https://www.suffolkbuildingsociety.co.uk/savings/limited-access-savings-account", ("Single Access Saver", "easy", r"Single Access Saver A variable .{0,90}? Rate ~", {"note": "One withdrawal a year."}), least=100, most=500_000)
+bank("dudley", "https://www.dudleybuildingsociety.co.uk/savings/personal-savings/instant-access/", ("1 Access Bonus Saver", "easy", r"1 Access Bonus Saver - \d+ .{0,160}?excluding bonus on £1,000\+ ~", {"tied": True, "note": "The bonus is lost if you close the account or withdraw more than once during the year."}), least=1_000, most=100_000)
+bank("mansfield", "https://www.mansfieldbs.co.uk/view-all-savings/", ("180 day notice, Community Saver", "notice", r"180 Day Community Saver \(\w+ issue\) Account Levels £1" + _M, {"days": 180, "promo": True, "note": "Includes a bonus, after which the rate drops."}), least=1)
+_B = "One withdrawal in each year to the end of February, or the bonus is lost."
+bank("earl-shilton", "https://www.esbs.co.uk/reward-saver-online-issue-2/", ("Reward Saver, online", "easy", r"online\. Rate ~", {"tied": True, "promo": True, "note": "The bonus is only paid if you keep the account open for 12 months and withdraw no more than three times."}), least=20_000, most=250_000)
+bank("earl-shilton", "https://www.esbs.co.uk/bonus-one-plus-online-issue-2/", ("Bonus One Plus, online", "easy", r"online\. Rate ~", {"note": _B}), least=90_000, most=250_000)
+bank("earl-shilton", "https://www.esbs.co.uk/bonus-one-account-3/", ("Bonus One", "easy", r"by post\. Rate ~", {"note": _B}), least=5_000, most=85_000)
+
 LIST.append({"key": "treasury:bill", "bank_id": "nsandi", "name": "UK Treasury bills", "maker": "UK government", "url": "https://www.dmo.gov.uk/responsibilities/money-markets/", "kind": "bill", "months": None, "pays": "bill",
              "note": None, "who": None, "promo": False, "least": None, "most": None, "find": None, "browser": False, "pdf": None})
 for _x in LIST:

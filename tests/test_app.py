@@ -71,7 +71,15 @@ class TiedAccounts(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
             app = web.App(d)
             rows = app.savings([], app.banks())["rows"]
-        self.assertEqual({x["key"] for x in rows if x.get("tied")}, {"harpenden:Online Single Access", "buckinghamshire:Online Single Access Saver"})
+        self.assertEqual({x["key"] for x in rows if x.get("tied")}, {"harpenden:Online Single Access", "buckinghamshire:Online Single Access Saver", "dudley:1 Access Bonus Saver", "earl-shilton:Reward Saver, online"})
+
+    def test_new_customer_boosts_are_listed_beside_the_standard_rate(self):
+        page = "Boost your savings with 5% AER variable. With our standard Chase Saver variable rate currently at 2.5% AER"
+        boost = next(x for x in savings.LIST if x["key"] == "chase:Chase Saver, 12 month boost")
+        self.assertEqual((savings.read(page, boost), boost["promo"], boost["who"]), (5.0, True, savings.NEW))
+        item = next(x for x in savings.LIST if x["key"] == "oaknorth:Easy Access Tracker, 3 month boost")
+        self.assertEqual(savings.read("Easy Access Tracker Next business day access Term 3.25% / 4.35%*% AER", item), 4.35)
+        self.assertLessEqual({x["key"] for x in savings.LIST if x["promo"]}, set(json.loads((Path(web.__file__).parent / "savings.json").read_text(encoding="utf-8"))))
 
 
 class SchoolSchedule(unittest.TestCase):
@@ -633,7 +641,7 @@ class Server(unittest.TestCase):
     def test_savings_rates(self):
         def rows():
             return {x["key"]: x for x in json.loads(self.call("GET", "/api/state")[1])["savings"]["rows"]}
-        key, page = "marcus:1 year fixed", b"<p>1 Year Fixed Rate Saver</p><b>5.05% AER</b> Online Savings Account 3.9% AER"
+        key, page = "marcus:1 year fixed", b"<p>1 Year Fixed Rate Saver</p><b>5.05% AER</b> Online Savings Account 3.9% AER. A higher rate when you don't. 4.25% AER"
         start = rows()[key]["rate"]
         with mock.patch.object(sources, "fetch", side_effect=lambda u, *a: b"User-agent: *\nAllow: /" if u.endswith("robots.txt") else page) as got:
             self.assertEqual(self.app.read_rates(), (0, 0))      # nothing is read until a bank is switched on
@@ -643,7 +651,7 @@ class Server(unittest.TestCase):
             self.assertEqual(json.loads(self.call("POST", "/api/rates", {})[1]), {"read": 1, "problems": 0})
         self.assertEqual(rows()[key]["rate"], 5.05)
         for answer, why in ((b"User-agent: *\nDisallow: /", "allow"), (urllib.error.HTTPError("", 403, "no", {}, None), "allow")):
-            with mock.patch.object(sources, "fetch", side_effect=[answer]):
+            with mock.patch.object(sources, "fetch", side_effect=[answer] * 2):
                 self.assertEqual(self.app.read_rates(), (1, 1))
             self.assertIn(why, self.app.store.get("rate_sites")["marcus"]["error"])
         self.assertEqual(rows()[key]["rate"], 5.05)      # the last rate seen is kept

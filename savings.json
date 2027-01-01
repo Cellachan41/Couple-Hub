@@ -1810,5 +1810,61 @@
 "nsandi:Green Savings Bond, 3 year": {
 "rate": 5.15,
 "at": "2027-01-01"
+},
+"chase:Chase Saver, 12 month boost": {
+"rate": 5.0,
+"at": "2027-01-01"
+},
+"zopa:Limited Access pot, 12 month bonus": {
+"rate": 4.56,
+"at": "2027-01-01"
+},
+"oaknorth:Easy Access Tracker, 3 month boost": {
+"rate": 4.35,
+"at": "2027-01-01"
+},
+"monument:Welcome Saver": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"monument:Limited Access Saver": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"marcus:Reward Saver": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"nationwide:30 month fixed, members only": {
+"rate": 5.3,
+"at": "2027-01-01"
+},
+"santander:Edge saver, up to \u00a34,000": {
+"rate": 6.0,
+"at": "2027-01-01"
+},
+"suffolk:Single Access Saver": {
+"rate": 3.85,
+"at": "2027-01-01"
+},
+"dudley:1 Access Bonus Saver": {
+"rate": 4.25,
+"at": "2027-01-01"
+},
+"mansfield:180 day notice, Community Saver": {
+"rate": 4.3,
+"at": "2027-01-01"
+},
+"earl-shilton:Reward Saver, online": {
+"rate": 4.4,
+"at": "2027-01-01"
+},
+"earl-shilton:Bonus One Plus, online": {
+"rate": 4.5,
+"at": "2027-01-01"
+},
+"earl-shilton:Bonus One": {
+"rate": 4.0,
+"at": "2027-01-01"
 }
 }
