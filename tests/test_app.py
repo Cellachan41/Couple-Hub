@@ -43,6 +43,14 @@ def run(holdings, on=ON, scores=None, mergers=MERGE):
     return engine.assess(holdings, BANKS, scores or {"x": 8, "y": 7, "z": 6, "gov": 9.2, "fund": 9}, mergers, on)
 
 
+class NewestReport(unittest.TestCase):
+    def test_newest_report_wins_where_nsfr_is_no_longer_given(self):
+        new, old = {"cet1": 17, "leverage": 6, "lcr": 150, "as_of": "2026-09-30"}, {"cet1": 18, "leverage": 7, "lcr": 200, "nsfr": 140, "as_of": "2024-03-31"}
+        for cfg, date_ in (({"no_nsfr": True}, "2026-09-30"), ({}, "2024-03-31")):
+            with mock.patch.object(sources, "find_reports", return_value=(["new", "old"], [])), mock.patch.object(sources, "read_report", side_effect=lambda u, only: dict(new if u == "new" else old)):
+                self.assertEqual(sources.get_pillar3(cfg)["as_of"], date_)
+
+
 class Savings(unittest.TestCase):
     def test_reads_by_name_only(self):
         item = next(x for x in savings.LIST if x["key"] == "leeds:1 year fixed")

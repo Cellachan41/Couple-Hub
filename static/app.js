@@ -440,7 +440,7 @@ async function refreshNow() { await act(() => api("POST", "refresh"), "Refreshin
 function howItWorks() {
   const r = S.rules;
   return h("section", { class: "card" }, h("details", {}, h("summary", {}, "How ratings are worked out"), h("div", { class: "stack", style: { "margin-top": "14px" } },
-    h("p", {}, "Every bank is scored on the same five measures. The four ratios come from the bank's Pillar 3 report, in a table called KM1 that UK rules define line by line, so they mean the same thing for each bank."),
+    h("p", {}, "Every bank is scored on the same five measures. The four ratios come from the bank's Pillar 3 report, in a table called KM1 that UK rules define line by line, so they mean the same thing for each bank. Most small building societies no longer publish that table, so theirs come from the annual report."),
     h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Measure"), h("th", {}, "Weight"), h("th", {}, "Scores 5"), h("th", {}, "Scores 10"))),
       h("tbody", {}, Object.entries(r.weights).map(([k, w]) => h("tr", {}, h("td", {}, r.names[k]), h("td", { class: "num" }, w + "%"),
         h("td", { class: "num" }, k === "rating" ? "just below BBB-" : at(r.scales[k], 5)), h("td", { class: "num" }, k === "rating" ? "AAA" : at(r.scales[k], 10) + " or more")))))),
@@ -476,7 +476,7 @@ function bankDialog(id) {
     m.note && h("p", { class: "soft small" }, m.note), age > 455 && h("p", { class: "note" }, "These figures are more than 15 months old."),
     k && h("p", {}, `${b.parent || b.name} share price: ${k.price.toLocaleString("en-GB")} ${k.currency}, `, `${k.change_1y > 0 ? "up" : "down"} ${Math.abs(k.change_1y)}% over a year. `, h("span", { class: "soft" }, "Not part of the score.")),
     h("div", {}, h("h3", {}, "Sources"), h("ul", { style: { margin: "6px 0 0", "padding-left": "20px" } },
-      b.metrics && h("li", {}, link(m.source, "Pillar 3 report"), h("span", { class: "soft" }, ` ${m.as_of ? "dated " + nice(m.as_of) : ""}${m.page ? ", page " + m.page : ""}`)),
+      b.metrics && h("li", {}, link(m.source, m.report === "annual" ? "Annual report" : "Pillar 3 report"), h("span", { class: "soft" }, ` ${m.as_of ? "dated " + nice(m.as_of) : ""}${m.page ? ", page " + m.page : ""}`)),
       rt && h("li", {}, link(rt.source, "Credit ratings"), h("span", { class: "soft" }, " " + (Object.entries(rt.ratings).map(([a, g]) => `${a} ${g}${rt.outlooks?.[a] ? " (" + rt.outlooks[a].toLowerCase() + ")" : ""}`).join(", ") || "none held"))),
       b.ticker && h("li", {}, link(`https://uk.finance.yahoo.com/quote/${b.ticker}`, "Yahoo Finance"), " · ", link(`https://markets.ft.com/data/search?query=${encodeURIComponent(b.parent || b.name)}`, "FT Markets")),
       h("li", {}, link(`https://register.fca.org.uk/s/search?q=${b.frn || q}&type=Companies`, "FCA register"), " · ", link("https://www.fscs.org.uk/check-your-money-is-protected/", "FSCS protection checker")))),

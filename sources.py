@@ -168,7 +168,8 @@ def get_pillar3(cfg, known_url=None):
             last = str(e)
             continue
         got["source"] = url
-        if len([k for k in ("cet1", "leverage", "lcr", "nsfr") if k in got]) >= 4:
+        # Small societies no longer report NSFR, so for them a newer report without it beats an older one with it.
+        if all(k in got for k in ("cet1", "leverage", "lcr", *(() if cfg.get("no_nsfr") else ("nsfr",)))):
             return got
         if len(got) > 3 and (best is None or len(got) > len(best)):
             best = got
