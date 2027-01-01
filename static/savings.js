@@ -7,7 +7,7 @@ const PAYS = {
   bill: ["Fixed return", "good", "Bought at a discount and repaid in full at the end, so the return is known when you buy and hold to the end."],
 };
 const KINDS = [["all", "All"], ["easy", "Easy access"], ["notice", "Notice"], ["fixed", "Fixed"]];
-const BY_HAND = ["arbuthnot", "c-hoare", "cynergy", "hampden", "monmouthshire", "chorley", "paragon", "investec", "revolut", "secure-trust", "hampshire-trust", "handelsbanken"];     // tried, and could not be read
+const BY_HAND = ["arbuthnot", "c-hoare", "cynergy", "monmouthshire", "chorley", "paragon", "investec", "revolut", "secure-trust", "hampshire-trust", "handelsbanken"];     // tried, and could not be read
 const termOf = x => x.kind === "bill" ? "Up to 6 months" : x.kind === "fixed" ? (x.months % 12 ? `${x.months} months` : x.months === 12 ? "1 year" : `${x.months / 12} years`) : x.kind === "notice" ? (x.days ? `${x.days} days' notice` : "Notice") : "Easy access";
 const limits = x => x.least && x.most ? `${short(x.least)} to ${short(x.most)}` : x.least ? `From ${short(x.least)}` : x.most ? `Up to ${short(x.most)}` : "";
 const pct = n => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";

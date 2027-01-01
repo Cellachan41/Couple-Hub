@@ -1739,6 +1739,30 @@
 "rate": 4.25,
 "at": "2027-01-01"
 },
+"hampden:3 month fixed": {
+"rate": 3.52,
+"at": "2027-01-01"
+},
+"hampden:6 month fixed": {
+"rate": 3.81,
+"at": "2027-01-01"
+},
+"hampden:9 month fixed": {
+"rate": 3.97,
+"at": "2027-01-01"
+},
+"hampden:1 year fixed": {
+"rate": 4.0,
+"at": "2027-01-01"
+},
+"hampden:95 day notice": {
+"rate": 3.3,
+"at": "2027-01-01"
+},
+"hampden:Call Account": {
+"rate": 0.75,
+"at": "2027-01-01"
+},
 "nsandi:Premium Bonds": {
 "rate": 4.35,
 "at": "2027-01-01"

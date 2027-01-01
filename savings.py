@@ -6,6 +6,7 @@ in its robots.txt or by turning the request away, is left alone. Only sites swit
 company has agreed, its robots.txt is not consulted, but being turned away is still final. Cash ISAs are not included.
 """
 import html
+import io
 import json
 import re
 import subprocess
@@ -26,11 +27,12 @@ EDGE = [Path(p) for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\ms
 LIST = []
 
 
-def bank(bank_id, url, *accounts, note=None, who=None, least=None, most=None, browser=False):
-    """accounts: (name, "easy" | "notice" | months fixed, pattern, {extras}). In a pattern ~ stands for the rate, after at most a few characters."""
+def bank(bank_id, url, *accounts, note=None, who=None, least=None, most=None, browser=False, pdf=None):
+    """accounts: (name, "easy" | "notice" | months fixed, pattern, {extras}). In a pattern ~ stands for the rate, after at most a few characters.
+    pdf: for a bank that keeps its rates in a PDF, a pattern for the address of that file, which the page at url links to."""
     for name, kind, find, *more in accounts:
         extra = more[0] if more else {}
-        LIST.append({"key": f"{bank_id}:{name}", "bank_id": bank_id, "name": name, "url": url, "browser": browser, "note": note, "who": who, "promo": False, "least": least, "most": most,
+        LIST.append({"key": f"{bank_id}:{name}", "bank_id": bank_id, "name": name, "url": url, "browser": browser, "pdf": pdf, "note": note, "who": who, "promo": False, "least": least, "most": most,
                      "kind": "fixed" if isinstance(kind, int) else kind, "months": kind if isinstance(kind, int) else None, "pays": "profit" if note == PROFIT else "fixed" if isinstance(kind, int) else "variable",
                      **extra, "find": find.replace("~", r".{0,6}?(?<![\d.])(\d(?:\.\d\d?)?)%")})
 
@@ -288,6 +290,10 @@ bank("market-harborough", "https://mhbs.co.uk/savings/fixed-term-bond-accounts/"
 bank("market-harborough", "https://mhbs.co.uk/notice-account/", ("90 day notice", "notice", r"90 Day Notice Account \(annual\) ~", {"days": 90}), ("60 day notice", "notice", r"60 Day Notice Account ~", {"days": 60}), ("75 day notice", "notice", r"75 Day Notice Account – Issue \d+ ~", {"days": 75}), ("30 day notice", "notice", r"30 Day Notice Account ~", {"days": 30, "least": 1, "most": 5_000}),
      *[(f"{d} day notice", "notice", rf"{d} Day Notice Account [\d.]+/(\d\.\d\d?)%", {"days": d, "least": 5_000}) for d in (130, 145, 160)], least=1_000, most=500_000)
 
+# Rates kept in a PDF
+bank("hampden", "https://www.hampdenbank.com/deposits", *[(n, m, rf"\b{m} Months (\d\.\d\d) ") for n, m in (("3 month fixed", 3), ("6 month fixed", 6), ("9 month fixed", 9), ("1 year fixed", 12))], ("95 day notice", "notice", r"95-Day Notice [\d. ]+AER (\d\.\d\d) ", {"days": 95}),
+     ("Call Account", "easy", r"Call Account [\d. ]+AER (\d\.\d\d) ", {"least": None, "note": "Indicative rate, so confirm it with the bank. Larger balances earn more."}), pdf=r"GBP[-_ ]Term[-_ ]Deposit[-_ ]Rates[^/]*\.pdf", least=50_000, most=249_999, note="Indicative rate, so confirm it with the bank.")
+
 # NS&I. "pays" says how the return works: fixed and variable are interest that is always paid, prize is a lottery, profit is an Islamic bank's expected profit.
 _N = "https://www.nsandi.com/products"
 bank("nsandi", _N, ("Premium Bonds", "easy", r"Premium Bonds (\d\.\d\d?)% annual prize", {"pays": "prize", "least": 25, "most": 50_000}),
@@ -297,7 +303,7 @@ bank("nsandi", _N, *years(r"Guaranteed Income Bonds .{0,260}?(\d\.\d\d?)% AER, #
 bank("nsandi", _N, ("Green Savings Bond, 3 year", 36, r"Green Savings Bonds (\d\.\d\d?)% gross/AER 3-year", {"least": 100, "most": 100_000}))
 # Treasury bills are sold at weekly auctions, and the official site does not allow automated reading, so this one is always entered by hand.
 LIST.append({"key": "treasury:bill", "bank_id": "nsandi", "name": "UK Treasury bills", "maker": "UK government", "url": "https://www.dmo.gov.uk/responsibilities/money-markets/", "kind": "bill", "months": None, "pays": "bill",
-             "note": None, "who": None, "promo": False, "least": None, "most": None, "find": None, "browser": False})
+             "note": None, "who": None, "promo": False, "least": None, "most": None, "find": None, "browser": False, "pdf": None})
 for _x in LIST:
     _low, _high = LIMITS.get(_x["bank_id"], {}).get(_x["kind"], (None, None))
     _x.update(least=_x["least"] or _low, most=_x["most"] or _high)
@@ -326,6 +332,34 @@ def permitted(url):
     return rules.can_fetch("CoupleHub", url)
 
 
+def pdf_words(data):
+    """The words in the first pages of a PDF."""
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        raise ValueError("reading PDF files needs pypdf") from None
+    if not data.startswith(b"%PDF"):
+        raise ValueError("the rates file is not a PDF")
+    try:
+        text = " ".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(data)).pages[:10])
+    except Exception:
+        raise ValueError("the rates PDF could not be read") from None
+    return re.sub(r"\s+", " ", text)
+
+
+def linked_pdf(page, url, find, agreed=False):
+    """The words of the PDF a page links to. The address is looked up every time, because it changes with each new set of rates.
+    The file may sit under different robots.txt rules from the page, so those are checked too."""
+    links = (html.unescape(x) for x in re.findall(r"""href=["']([^"']+)["']""", page))
+    link = next((x for x in links if re.search(find, x, re.I)), None)
+    if not link:
+        raise ValueError("the link to the rates PDF was not found")
+    link = urllib.parse.urljoin(url, link)
+    if not agreed and not permitted(link):
+        raise ValueError("the site does not allow automated reading")
+    return pdf_words(sources.fetch(link, 30, 12_000_000))
+
+
 def through_browser(url):
     """The page as Microsoft Edge shows it, for sites that only fill in their rates inside a browser. Edge runs unseen and as itself."""
     edge = next((p for p in EDGE if p.exists()), None) if sys.platform == "win32" else None
@@ -350,8 +384,9 @@ def check(url, items, have, agreed=False):
     """Reads one page. agreed: the company has given you permission, so its general robots.txt rules do not apply. Gives {key: {rate, at}} for the accounts found, and the names of those that were not."""
     if not agreed and not permitted(url):
         raise ValueError("the site does not allow automated reading")
-    text = words(sources.fetch(url, 30, 12_000_000).decode("utf-8", "replace"))      # a refusal stops here
-    if items[0]["browser"] or agreed and not any(read(text, x) for x in items):
+    page = sources.fetch(url, 30, 12_000_000).decode("utf-8", "replace")      # a refusal stops here
+    text = linked_pdf(page, url, items[0]["pdf"], agreed) if items[0]["pdf"] else words(page)
+    if not items[0]["pdf"] and (items[0]["browser"] or agreed and not any(read(text, x) for x in items)):
         text = words(through_browser(url))
     got, missed = {}, []
     for x in items:

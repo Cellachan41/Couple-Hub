@@ -51,6 +51,25 @@ class Savings(unittest.TestCase):
         self.assertIsNone(savings.read("Our best rate is 4.70%", item))
         self.assertIsNone(savings.read("1 Year Fixed Rate Bond (Issue 719) Interest rate 47%", item))
 
+    def test_reads_rates_from_a_linked_pdf(self):
+        items = [x for x in savings.LIST if x["bank_id"] == "hampden"]
+        page = b'<a href="/files/terms.pdf">Terms</a><a href="/files/Indicative-GBP-Term-Deposit-Rates_01012027.pdf">Latest rates</a>'
+        text = b"BT /F1 12 Tf 20 100 Td (Call Account 0.75 1.35 AER 0.77 1.36 3 Months 3.52 3.54 12 Months 4.00 4.06 95-Day Notice 3.25 3.25 AER 3.30 3.30 end) Tj ET"
+        objects = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>", b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 900 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+                   b"<</Length %d>>stream\n%s\nendstream" % (len(text), text), b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+        pdf, at = b"%PDF-1.4\n", []
+        for n, o in enumerate(objects, 1):
+            at.append(len(pdf))
+            pdf += b"%d 0 obj%s endobj\n" % (n, o)
+        pdf += b"xref\n0 6\n0000000000 65535 f \n%strailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % (b"".join(b"%010d 00000 n \n" % x for x in at), len(pdf))
+        with mock.patch.object(sources, "fetch", side_effect=[b"", page, b"", pdf]) as fetch:
+            got, _ = savings.check(items[0]["url"], items, {})
+        self.assertTrue(fetch.call_args[0][0].endswith("/files/Indicative-GBP-Term-Deposit-Rates_01012027.pdf"))
+        self.assertEqual({k.split(":")[1]: v["rate"] for k, v in got.items()}, {"3 month fixed": 3.52, "1 year fixed": 4.0, "95 day notice": 3.3, "Call Account": 0.77})
+        with mock.patch.object(sources, "fetch", side_effect=[b"User-agent: *\nDisallow: /*.pdf$", page, b"User-agent: *\nDisallow: /*.pdf$"]) as fetch:      # the page is open but its PDFs are not
+            self.assertRaisesRegex(ValueError, "does not allow", savings.check, items[0]["url"], items, {})
+        self.assertEqual(fetch.call_count, 3)
+
     def test_odd_jumps_are_not_believed(self):
         item = next(x for x in savings.LIST if x["key"] == "marcus:1 year fixed")
         with mock.patch.object(sources, "fetch", side_effect=[b"", b"1 Year Fixed Rate Saver 8.15%"]):
